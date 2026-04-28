@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api, getImageUrl } from '@/lib/api';
 import { useCartStore } from '@/store/cart-store';
@@ -50,6 +50,8 @@ interface Combo {
 interface CafeSettings {
   logo?: string;
   name?: string;
+  backgroundColorLight?: string;
+  backgroundColorDark?: string;
 }
 
 const languages = [
@@ -58,6 +60,14 @@ const languages = [
   { code: 'tk', name: 'Turkmen', flag: '🇹🇲' },
   { code: 'ru', name: 'Русский', flag: '🇷🇺' },
 ];
+
+function getContrastColor(hex: string): 'light' | 'dark' {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? 'dark' : 'light';
+}
 
 interface MenuContentProps {
   initialCategoryId?: number | null;
@@ -76,6 +86,8 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   const { theme, toggleTheme } = useTheme();
   const sectionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const langRef = useRef<HTMLDivElement>(null);
+  const isScrollingByClick = useRef(false);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const fetchMenu = async () => {
@@ -113,6 +125,7 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
 
   useEffect(() => {
     const handleScroll = () => {
+      if (isScrollingByClick.current) return;
       const scrollPosition = window.scrollY + 180;
       for (const category of categories) {
         const element = sectionRefs.current[category.id];
@@ -125,7 +138,7 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
         }
       }
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [categories]);
 
@@ -142,15 +155,25 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
     }
   }, [loading, initialCategoryId]);
 
-  const scrollToCategory = (categoryId: number) => {
+  const scrollToCategory = useCallback((categoryId: number) => {
+    setActiveCategory(categoryId);
+
+    // Block scroll-spy while programmatic scroll is happening
+    isScrollingByClick.current = true;
+    if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+
     const element = sectionRefs.current[categoryId];
     if (element) {
       const offset = 160;
       const top = element.offsetTop - offset;
       window.scrollTo({ top, behavior: 'smooth' });
     }
-    setActiveCategory(categoryId);
-  };
+
+    // Re-enable scroll-spy after scroll finishes
+    scrollTimeoutRef.current = setTimeout(() => {
+      isScrollingByClick.current = false;
+    }, 600);
+  }, []);
 
   const handleAddComboToCart = (combo: Combo) => {
     // Add each combo item to cart
@@ -178,6 +201,8 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
     language === 'ru' ? 'Готовые сеты' :
     language === 'tr' ? 'Hazir Setler' : 'Ready Sets';
 
+  const activeBg = theme === 'dark' ? cafeSettings.backgroundColorDark : cafeSettings.backgroundColorLight;
+
   if (loading) {
     return (
       <div className="p-4 space-y-6 pt-20">
@@ -193,9 +218,15 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   }
 
   return (
-    <div className="pb-28">
+    <div
+      className={`pb-28 ${activeBg && getContrastColor(activeBg) === 'light' ? 'text-white' : ''}`}
+      style={activeBg ? { backgroundColor: activeBg } : undefined}
+    >
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
+      <div
+        className={`sticky top-0 z-40 backdrop-blur-xl border-b border-border ${!activeBg ? 'bg-background/80' : ''}`}
+        style={activeBg ? { backgroundColor: `${activeBg}cc` } : undefined}
+      >
         <div className="p-3 px-4">
           <div className="flex items-center justify-between">
             {/* Left: Back + Logo + Cafe Name */}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api, getImageUrl } from '@/lib/api';
 import { useCartStore } from '@/store/cart-store';
@@ -27,6 +27,8 @@ interface Category {
 interface CafeSettings {
   logo?: string;
   name?: string;
+  backgroundColorLight?: string;
+  backgroundColorDark?: string;
 }
 
 const languages = [
@@ -35,6 +37,14 @@ const languages = [
   { code: 'tk', name: 'Turkmen', flag: '🇹🇲' },
   { code: 'ru', name: 'Русский', flag: '🇷🇺' },
 ];
+
+function getContrastColor(hex: string): 'light' | 'dark' {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.5 ? 'dark' : 'light';
+}
 
 interface CategoryPageProps {
   onSelectCategory: (categoryId: number) => void;
@@ -49,6 +59,17 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
   const { language, tableId, setLanguage } = useCartStore();
   const { theme, toggleTheme } = useTheme();
   const langRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const hasScroll = el.scrollHeight > el.clientHeight + 10;
+    setCanScroll(hasScroll);
+    setIsAtBottom(el.scrollTop + el.clientHeight >= el.scrollHeight - 10);
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -84,12 +105,20 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener('resize', checkScroll);
+    return () => window.removeEventListener('resize', checkScroll);
+  }, [categories, checkScroll]);
+
   const currentLang = languages.find((l) => l.code === language) || languages[0];
 
   const tableLabel =
     language === 'tk' ? 'Stol' :
     language === 'ru' ? 'Стол' :
     language === 'tr' ? 'Masa' : 'Table';
+
+  const activeBg = theme === 'dark' ? cafeSettings.backgroundColorDark : cafeSettings.backgroundColorLight;
 
   if (loading) {
     return (
@@ -105,7 +134,10 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
   }
 
   return (
-    <div className="h-[100dvh] flex flex-col overflow-hidden bg-background">
+    <div
+      className={`h-[100dvh] flex flex-col overflow-hidden ${!activeBg ? 'bg-background' : ''} ${activeBg && getContrastColor(activeBg) === 'light' ? 'text-white' : ''}`}
+      style={activeBg ? { backgroundColor: activeBg } : undefined}
+    >
       {/* Top Bar */}
       <div className="flex-shrink-0 px-4 pt-4 pb-2">
         <div className="flex items-center justify-between">
@@ -218,70 +250,107 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
       </div>
 
       {/* Categories Grid */}
-      <div className="flex-1 min-h-0 px-4 pb-20">
+      <div className="flex-1 min-h-0 relative">
         <div
-          className="grid gap-3 h-full auto-rows-fr"
-          style={{
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gridTemplateRows: `repeat(${Math.ceil(categories.length / 2)}, 1fr)`,
-          }}
+          ref={scrollRef}
+          onScroll={checkScroll}
+          className="h-full overflow-y-auto px-4 pb-6 scrollbar-hide"
         >
-          {categories.map((category, index) => (
-            <motion.button
-              key={category.id}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.06 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => onSelectCategory(category.id)}
-              className="relative rounded-2xl overflow-hidden glass hover:border-purple-500/30 transition-all group"
-            >
-              {category.image ? (
-                <>
-                  <img
-                    src={getImageUrl(category.image)}
-                    alt={getLocalizedName(category.name, language)}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                </>
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-blue-600/20" />
-              )}
-              <div className="relative z-10 flex flex-col items-center justify-center h-full p-3">
-                {!category.image && (
-                  <Utensils
-                    size={28}
-                    className="text-purple-400 mb-2 opacity-60"
-                  />
+          <div
+            className="grid gap-3 auto-rows-[minmax(100px,1fr)]"
+            style={{
+              gridTemplateColumns: 'repeat(2, 1fr)',
+            }}
+          >
+            {categories.map((category, index) => (
+              <motion.button
+                key={category.id}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: index * 0.06 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => onSelectCategory(category.id)}
+                className="relative rounded-2xl overflow-hidden glass hover:border-purple-500/30 transition-all group min-h-[100px]"
+              >
+                {category.image ? (
+                  <>
+                    <img
+                      src={getImageUrl(category.image)}
+                      alt={getLocalizedName(category.name, language)}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                  </>
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-blue-600/20" />
                 )}
-                <span
-                  className={`text-sm font-bold text-center leading-tight ${
-                    category.image ? 'text-white drop-shadow-lg' : ''
-                  }`}
-                >
-                  {getLocalizedName(category.name, language)}
-                </span>
-                <span
-                  className={`text-[11px] mt-1 ${
-                    category.image
-                      ? 'text-white/70'
-                      : 'text-muted-foreground'
-                  }`}
-                >
-                  {category.products.length}{' '}
-                  {language === 'tk'
-                    ? 'haryt'
-                    : language === 'ru'
-                    ? 'товар'
-                    : language === 'tr'
-                    ? 'urun'
-                    : 'items'}
-                </span>
-              </div>
-            </motion.button>
-          ))}
+                <div className="relative z-10 flex flex-col items-center justify-center h-full p-3">
+                  {!category.image && (
+                    <Utensils
+                      size={28}
+                      className="text-purple-400 mb-2 opacity-60"
+                    />
+                  )}
+                  <span
+                    className={`text-sm font-bold text-center leading-tight ${
+                      category.image ? 'text-white drop-shadow-lg' : ''
+                    }`}
+                  >
+                    {getLocalizedName(category.name, language)}
+                  </span>
+                  <span
+                    className={`text-[11px] mt-1 ${
+                      category.image
+                        ? 'text-white/70'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {category.products.length}{' '}
+                    {language === 'tk'
+                      ? 'haryt'
+                      : language === 'ru'
+                      ? 'товар'
+                      : language === 'tr'
+                      ? 'urun'
+                      : 'items'}
+                  </span>
+                </div>
+              </motion.button>
+            ))}
+          </div>
         </div>
+
+        {/* Scroll hint indicator */}
+        <AnimatePresence>
+          {canScroll && !isAtBottom && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute bottom-0 left-0 right-0 pointer-events-none"
+            >
+              {/* Fade gradient */}
+              <div className="h-16" style={{
+                background: activeBg
+                  ? `linear-gradient(to top, ${activeBg}, transparent)`
+                  : undefined,
+                }}
+              >
+                {!activeBg && <div className="h-full bg-gradient-to-t from-background to-transparent" />}
+              </div>
+              {/* Bouncing chevron */}
+              <motion.div
+                animate={{ y: [0, 6, 0] }}
+                transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+                className="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none"
+              >
+                <div className="flex flex-col items-center gap-0.5">
+                  <ChevronDown size={20} className="text-purple-400 opacity-80" />
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

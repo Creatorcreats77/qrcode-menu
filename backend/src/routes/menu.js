@@ -173,6 +173,42 @@ router.post('/combos', authenticateToken, async (req, res) => {
   }
 });
 
+// ADMIN: Update combo
+router.put('/combos/:id', authenticateToken, async (req, res) => {
+  try {
+    const comboId = parseInt(req.params.id);
+    const { name, description, price, image, items, available } = req.body;
+
+    // Build update data for combo fields
+    const updateData = {};
+    if (name !== undefined) updateData.name = name;
+    if (description !== undefined) updateData.description = description;
+    if (price !== undefined) updateData.price = price;
+    if (image !== undefined) updateData.image = image;
+    if (available !== undefined) updateData.available = available;
+
+    // If items provided, delete old items and create new ones
+    if (items !== undefined) {
+      await prisma.comboItem.deleteMany({ where: { comboId } });
+      updateData.items = {
+        create: items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity || 1,
+        })),
+      };
+    }
+
+    const combo = await prisma.combo.update({
+      where: { id: comboId },
+      data: updateData,
+      include: { items: { include: { product: true } } },
+    });
+    res.json(combo);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update combo' });
+  }
+});
+
 // ADMIN: Delete combo
 router.delete('/combos/:id', authenticateToken, async (req, res) => {
   try {

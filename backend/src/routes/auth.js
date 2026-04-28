@@ -85,6 +85,84 @@ router.post('/register', [
   }
 });
 
+// Change password
+router.put('/change-password', [
+  body('currentPassword').isLength({ min: 6 }),
+  body('newPassword').isLength({ min: 6 }),
+], async (req, res) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Access token required' });
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const admin = await prisma.admin.findUnique({ where: { id: decoded.id } });
+    if (!admin) return res.status(404).json({ error: 'User not found' });
+
+    const validPassword = await bcrypt.compare(req.body.currentPassword, admin.password);
+    if (!validPassword) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+
+    const hashedPassword = await bcrypt.hash(req.body.newPassword, 12);
+    await prisma.admin.update({
+      where: { id: admin.id },
+      data: { password: hashedPassword },
+    });
+
+    res.json({ message: 'Password updated successfully' });
+  } catch (error) {
+    if (error.name === 'JsonWebTokenError') return res.status(403).json({ error: 'Invalid token' });
+    res.status(500).json({ error: 'Failed to change password' });
+  }
+});
+
+// Change email (login)
+router.put('/change-email', [
+  body('newEmail').isEmail().normalizeEmail(),
+  body('password').isLength({ min: 6 }),
+], async (req, res) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Access token required' });
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const admin = await prisma.admin.findUnique({ where: { id: decoded.id } });
+    if (!admin) return res.status(404).json({ error: 'User not found' });
+
+    const validPassword = await bcrypt.compare(req.body.password, admin.password);
+    if (!validPassword) {
+      return res.status(401).json({ error: 'Password is incorrect' });
+    }
+
+    const existing = await prisma.admin.findUnique({ where: { email: req.body.newEmail } });
+    if (existing && existing.id !== admin.id) {
+      return res.status(400).json({ error: 'Email already in use' });
+    }
+
+    const updated = await prisma.admin.update({
+      where: { id: admin.id },
+      data: { email: req.body.newEmail },
+    });
+
+    const newToken = jwt.sign(
+      { id: updated.id, email: updated.email, role: updated.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+
+    res.json({
+      message: 'Email updated successfully',
+      token: newToken,
+      user: { id: updated.id, email: updated.email, name: updated.name, role: updated.role },
+    });
+  } catch (error) {
+    if (error.name === 'JsonWebTokenError') return res.status(403).json({ error: 'Invalid token' });
+    res.status(500).json({ error: 'Failed to change email' });
+  }
+});
+
 // Verify token
 router.get('/verify', async (req, res) => {
   const authHeader = req.headers['authorization'];

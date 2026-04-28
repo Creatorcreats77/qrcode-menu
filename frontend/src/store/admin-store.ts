@@ -14,6 +14,7 @@ interface AdminState {
   login: (token: string, user: AdminUser) => void;
   logout: () => void;
   loadFromStorage: () => void;
+  updateAuth: (token: string, user: AdminUser) => void;
 }
 
 export const useAdminStore = create<AdminState>((set) => ({
@@ -25,6 +26,12 @@ export const useAdminStore = create<AdminState>((set) => ({
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     set({ token, user, isAuthenticated: true });
+  },
+
+  updateAuth: (token, user) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    set({ token, user });
   },
 
   logout: () => {

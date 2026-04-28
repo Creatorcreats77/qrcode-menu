@@ -46,7 +46,7 @@ export function CategoryTabs({ categories, activeCategory, onSelect, language }:
             <motion.div
               layoutId="activeCategory"
               className="absolute inset-0 gradient-primary rounded-full"
-              transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 35 }}
             />
           )}
           <span className={`relative z-10 ${category.id === activeCategory ? 'text-white' : 'text-muted-foreground dark:text-muted-foreground'}`}>
