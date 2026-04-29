@@ -30,12 +30,14 @@ router.get('/settings', (req, res) => {
 // Update cafe settings (admin)
 router.put('/settings', authenticateToken, async (req, res) => {
   try {
-    const { name, logo, backgroundColorLight, backgroundColorDark } = req.body;
+    const { name, logo, backgroundColorLight, backgroundColorDark, accentColorLight, accentColorDark } = req.body;
     const settings = readSettings();
     if (name !== undefined) settings.name = name;
     if (logo !== undefined) settings.logo = logo;
     if (backgroundColorLight !== undefined) settings.backgroundColorLight = backgroundColorLight;
     if (backgroundColorDark !== undefined) settings.backgroundColorDark = backgroundColorDark;
+    if (accentColorLight !== undefined) settings.accentColorLight = accentColorLight;
+    if (accentColorDark !== undefined) settings.accentColorDark = accentColorDark;
     writeSettings(settings);
     res.json(settings);
   } catch (error) {

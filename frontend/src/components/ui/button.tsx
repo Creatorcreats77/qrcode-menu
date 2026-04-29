@@ -15,7 +15,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           'inline-flex items-center justify-center whitespace-nowrap rounded-xl font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
           {
-            'gradient-primary text-white shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40': variant === 'default',
+            'gradient-primary text-white shadow-lg': variant === 'default',
             'bg-secondary text-secondary-foreground hover:bg-secondary/80': variant === 'secondary',
             'hover:bg-accent/10 hover:text-accent-foreground': variant === 'ghost',
             'border border-border bg-transparent hover:bg-accent/10': variant === 'outline',

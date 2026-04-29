@@ -45,7 +45,7 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
       {/* Logo */}
       <div className="p-6 border-b border-white/5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+          <div className="w-10 h-10 gradient-primary rounded-xl flex items-center justify-center shadow-lg">
             <UtensilsCrossed size={20} className="text-white" />
           </div>
           <div>
@@ -72,9 +72,10 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
                 <div
                   className={`relative flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
                     isActive
-                      ? 'text-purple-400'
+                      ? ''
                       : 'text-muted-foreground hover:text-foreground hover:bg-white/5'
                   }`}
+                  style={isActive ? { color: 'var(--accent-color, #a78bfa)' } : undefined}
                 >
                   <item.icon size={20} />
                   <span className="font-medium">{item.label}</span>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Minus, Plus, Trash2, Gift, ShoppingBag, MessageSquare, CheckCircle } from 'lucide-react';
+import { Minus, Plus, Trash2, Gift, ShoppingBag, MessageSquare, CheckCircle, Sparkles } from 'lucide-react';
 import { useCartStore } from '@/store/cart-store';
 import { getLocalizedName, formatCurrency } from '@/lib/utils';
 import { api, getImageUrl } from '@/lib/api';
@@ -32,7 +32,9 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
   const labels = {
     cart: language === 'tk' ? 'Sebet' : language === 'ru' ? 'Корзина' : language === 'tr' ? 'Sepet' : 'Your Cart',
     empty: language === 'tk' ? 'Sebet boş' : language === 'ru' ? 'Корзина пуста' : language === 'tr' ? 'Sepet bos' : 'Your cart is empty',
+    emptyDesc: language === 'tk' ? 'Menyudan haryt gosung' : language === 'ru' ? 'Добавьте товары из меню' : language === 'tr' ? 'Menuden urun ekleyin' : 'Add items from the menu to get started',
     total: language === 'tk' ? 'Jemi' : language === 'ru' ? 'Итого' : language === 'tr' ? 'Toplam' : 'Total',
+    items: language === 'tk' ? 'haryt' : language === 'ru' ? 'товар.' : language === 'tr' ? 'urun' : 'items',
     placeOrder: language === 'tk' ? 'Sargyt ber' : language === 'ru' ? 'Оформить заказ' : language === 'tr' ? 'Siparis ver' : 'Place Order',
     notes: language === 'tk' ? 'Bellik...' : language === 'ru' ? 'Примечание...' : language === 'tr' ? 'Not ekle...' : 'Special request...',
     orderPlaced: language === 'tk' ? 'Sargyt kabul edildi!' : language === 'ru' ? 'Заказ принят!' : language === 'tr' ? 'Siparis alindi!' : 'Order Placed!',
@@ -76,6 +78,8 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
     onClose();
   };
 
+  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={confirmedOrder ? undefined : labels.cart}>
       <AnimatePresence mode="wait">
@@ -94,7 +98,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
               transition={{ type: 'spring', bounce: 0.4, delay: 0.1 }}
               className="w-20 h-20 mx-auto rounded-full bg-green-500/20 flex items-center justify-center mb-4"
             >
-              <CheckCircle size={40} className="text-green-400" />
+              <CheckCircle size={40} className="text-green-500" />
             </motion.div>
 
             <motion.h2
@@ -110,7 +114,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="glass rounded-2xl p-4 mb-4 inline-block"
+              className="rounded-2xl p-4 mb-4 inline-block bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/20"
             >
               <p className="text-xs text-muted-foreground mb-1">{labels.orderNumber}</p>
               <p className="text-3xl font-bold text-gradient">#{confirmedOrder.id}</p>
@@ -145,33 +149,51 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
             </motion.div>
           </motion.div>
         ) : items.length === 0 ? (
-          <motion.div key="empty" className="text-center py-12">
-            <ShoppingBag size={48} className="mx-auto text-muted-foreground mb-4 opacity-30" />
-            <p className="text-muted-foreground">{labels.empty}</p>
+          /* Empty Cart */
+          <motion.div key="empty" className="text-center py-16 px-4">
+            <div className="w-20 h-20 mx-auto rounded-full bg-zinc-100 dark:bg-white/5 flex items-center justify-center mb-5">
+              <ShoppingBag size={32} className="text-zinc-300 dark:text-zinc-600" />
+            </div>
+            <p className="font-semibold text-zinc-500 dark:text-zinc-400 mb-1">{labels.empty}</p>
+            <p className="text-sm text-zinc-400 dark:text-zinc-500">{labels.emptyDesc}</p>
           </motion.div>
         ) : (
+          /* Cart Items */
           <motion.div key="cart" className="space-y-4">
-            {/* Cart Items */}
-            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-2">
+            {/* Item count badge */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {totalItems} {labels.items}
+              </span>
+              <div className="flex-1 h-px bg-zinc-200 dark:bg-white/10" />
+            </div>
+
+            {/* Cart Items List */}
+            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
               <AnimatePresence>
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <motion.div
                     key={item.productId}
                     layout
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20, height: 0 }}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -50, height: 0 }}
+                    transition={{ delay: index * 0.03 }}
                   >
-                    <div className={`p-3 rounded-xl ${
-                      item.isGift ? 'bg-pink-500/10 border border-pink-500/20' : 'bg-white/5'
+                    <div className={`p-3 rounded-xl transition-colors ${
+                      item.isGift
+                        ? 'bg-pink-50 dark:bg-pink-500/10 border border-pink-200 dark:border-pink-500/20'
+                        : 'bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.06] hover:border-zinc-200 dark:hover:border-white/10'
                     }`}>
                       <div className="flex items-center gap-3">
                         {/* Image */}
-                        <div className="w-12 h-12 rounded-lg bg-white/5 flex-shrink-0 overflow-hidden">
+                        <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-zinc-100 dark:bg-white/5">
                           {item.image ? (
                             <img src={getImageUrl(item.image)} alt="" className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-lg">🍽️</div>
+                            <div className="w-full h-full flex items-center justify-center">
+                              <ShoppingBag size={18} className="text-zinc-300 dark:text-zinc-600" />
+                            </div>
                           )}
                         </div>
 
@@ -185,37 +207,44 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                               <Badge variant="gift"><Gift size={10} className="mr-1" />Gift</Badge>
                             )}
                           </div>
-                          <p className="text-purple-400 text-sm font-semibold">
+                          {item.giftFrom && (
+                            <p className="text-[11px] text-pink-400 mt-0.5">
+                              Table {item.giftFrom}
+                            </p>
+                          )}
+                          <p className="text-sm font-semibold text-purple-600 dark:text-purple-400 mt-0.5">
                             {formatCurrency(item.price * item.quantity)}
                           </p>
                         </div>
 
                         {/* Quantity Controls */}
                         {!item.isGift && (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-white/[0.06] rounded-xl p-1">
                             <button
                               onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                              className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors"
                             >
                               <Minus size={12} />
                             </button>
-                            <span className="text-sm font-medium w-5 text-center">{item.quantity}</span>
+                            <span className="text-sm font-semibold w-5 text-center">{item.quantity}</span>
                             <button
                               onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                              className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                              className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors"
                             >
                               <Plus size={12} />
                             </button>
                           </div>
                         )}
 
-                        {/* Notes + Remove */}
-                        <div className="flex items-center gap-1">
+                        {/* Actions */}
+                        <div className="flex flex-col items-center gap-1">
                           {!item.isGift && (
                             <button
                               onClick={() => setExpandedNotes(expandedNotes === item.productId ? null : item.productId)}
                               className={`p-1.5 rounded-lg transition-colors ${
-                                item.notes ? 'text-purple-400 bg-purple-500/10' : 'text-muted-foreground hover:bg-white/10'
+                                item.notes
+                                  ? 'text-purple-500 bg-purple-50 dark:bg-purple-500/10'
+                                  : 'text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10'
                               }`}
                             >
                               <MessageSquare size={13} />
@@ -223,9 +252,9 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                           )}
                           <button
                             onClick={() => removeItem(item.productId)}
-                            className="p-1.5 rounded-lg hover:bg-red-500/20 transition-colors"
+                            className="p-1.5 rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                           >
-                            <Trash2 size={13} className="text-red-400" />
+                            <Trash2 size={13} />
                           </button>
                         </div>
                       </div>
@@ -244,7 +273,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                               value={item.notes || ''}
                               onChange={(e) => updateItemNotes(item.productId, e.target.value)}
                               placeholder={labels.notes}
-                              className="w-full mt-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 focus:outline-none focus:border-purple-500/50 text-xs"
+                              className="w-full mt-2 px-3 py-2 rounded-lg bg-white dark:bg-white/5 border border-zinc-200 dark:border-white/10 focus:outline-none focus:border-purple-400 dark:focus:border-purple-500/50 text-xs placeholder:text-zinc-400"
                             />
                           </motion.div>
                         )}
@@ -256,9 +285,9 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
             </div>
 
             {/* Total & Submit */}
-            <div className="border-t border-white/10 pt-4 space-y-4">
+            <div className="border-t border-zinc-200 dark:border-white/10 pt-4 space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">{labels.total}</span>
+                <span className="text-sm text-muted-foreground">{labels.total}</span>
                 <span className="text-2xl font-bold text-gradient">
                   {formatCurrency(getTotal())}
                 </span>
@@ -266,7 +295,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
               <Button
                 onClick={handleSubmitOrder}
                 disabled={submitting}
-                className="w-full h-14 text-lg"
+                className="w-full h-14 text-base font-semibold"
               >
                 {submitting ? (
                   <motion.div
@@ -275,7 +304,10 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                     className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
                   />
                 ) : (
-                  labels.placeOrder
+                  <>
+                    <Sparkles size={18} className="mr-2" />
+                    {labels.placeOrder}
+                  </>
                 )}
               </Button>
             </div>

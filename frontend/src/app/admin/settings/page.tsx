@@ -14,6 +14,8 @@ interface CafeSettings {
   logo?: string;
   backgroundColorLight?: string;
   backgroundColorDark?: string;
+  accentColorLight?: string;
+  accentColorDark?: string;
 }
 
 export default function SettingsPage() {
@@ -22,6 +24,8 @@ export default function SettingsPage() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [bgLight, setBgLight] = useState('#f8f8f8');
   const [bgDark, setBgDark] = useState('#0a0f1a');
+  const [accentLight, setAccentLight] = useState('#7c3aed');
+  const [accentDark, setAccentDark] = useState('#a78bfa');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   // Account security
@@ -45,6 +49,8 @@ export default function SettingsPage() {
       if (data.logo) setLogoPreview(getImageUrl(data.logo));
       if (data.backgroundColorLight) setBgLight(data.backgroundColorLight);
       if (data.backgroundColorDark) setBgDark(data.backgroundColorDark);
+      if (data.accentColorLight) setAccentLight(data.accentColorLight);
+      if (data.accentColorDark) setAccentDark(data.accentColorDark);
     }).catch(() => {});
   }, []);
 
@@ -132,6 +138,8 @@ export default function SettingsPage() {
         logo: settings.logo || null,
         backgroundColorLight: bgLight || null,
         backgroundColorDark: bgDark || null,
+        accentColorLight: accentLight || null,
+        accentColorDark: accentDark || null,
       }, true);
       setSettings(updated);
       toast.success('Settings saved');
@@ -310,6 +318,108 @@ export default function SettingsPage() {
                 </div>
                 <button
                   onClick={() => setBgDark('#0a0f1a')}
+                  className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Reset default
+                </button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Accent / Button Colors */}
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+        <Card>
+          <CardContent>
+            <h3 className="text-lg font-semibold mb-2">Button & Accent Colors</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Customize the primary button and accent color for light and dark mode. This affects buttons, highlights, and interactive elements on the customer menu.
+            </p>
+
+            <div className="grid grid-cols-2 gap-4">
+              {/* Light Mode Accent */}
+              <div className="space-y-3 p-4 rounded-2xl border border-white/10 bg-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Sun size={16} className="text-yellow-500" />
+                  <span className="text-sm font-semibold">Light Mode</span>
+                </div>
+                <input
+                  type="color"
+                  value={accentLight}
+                  onChange={(e) => setAccentLight(e.target.value)}
+                  className="w-full h-12 rounded-xl cursor-pointer border-2 border-white/10 bg-transparent [&::-webkit-color-swatch-wrapper]:p-1 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none"
+                />
+                <input
+                  type="text"
+                  value={accentLight}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) setAccentLight(val);
+                  }}
+                  placeholder="#7c3aed"
+                  className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 focus:outline-none focus:border-purple-500/50 transition-colors text-sm font-mono"
+                />
+                <div className="rounded-xl h-16 border border-black/10 flex items-center justify-center gap-2 bg-gray-50">
+                  <span
+                    className="text-xs font-semibold px-4 py-2 rounded-xl text-white"
+                    style={{ backgroundColor: accentLight }}
+                  >
+                    Button
+                  </span>
+                  <span
+                    className="text-xs font-semibold"
+                    style={{ color: accentLight }}
+                  >
+                    Accent Text
+                  </span>
+                </div>
+                <button
+                  onClick={() => setAccentLight('#7c3aed')}
+                  className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Reset default
+                </button>
+              </div>
+
+              {/* Dark Mode Accent */}
+              <div className="space-y-3 p-4 rounded-2xl border border-white/10 bg-white/5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Moon size={16} className="text-blue-400" />
+                  <span className="text-sm font-semibold">Dark Mode</span>
+                </div>
+                <input
+                  type="color"
+                  value={accentDark}
+                  onChange={(e) => setAccentDark(e.target.value)}
+                  className="w-full h-12 rounded-xl cursor-pointer border-2 border-white/10 bg-transparent [&::-webkit-color-swatch-wrapper]:p-1 [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none"
+                />
+                <input
+                  type="text"
+                  value={accentDark}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) setAccentDark(val);
+                  }}
+                  placeholder="#a78bfa"
+                  className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 focus:outline-none focus:border-purple-500/50 transition-colors text-sm font-mono"
+                />
+                <div className="rounded-xl h-16 border border-white/10 flex items-center justify-center gap-2" style={{ backgroundColor: '#0a0f1a' }}>
+                  <span
+                    className="text-xs font-semibold px-4 py-2 rounded-xl text-white"
+                    style={{ backgroundColor: accentDark }}
+                  >
+                    Button
+                  </span>
+                  <span
+                    className="text-xs font-semibold"
+                    style={{ color: accentDark }}
+                  >
+                    Accent Text
+                  </span>
+                </div>
+                <button
+                  onClick={() => setAccentDark('#a78bfa')}
                   className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Reset default

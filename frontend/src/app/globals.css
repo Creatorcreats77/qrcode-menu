@@ -58,13 +58,14 @@
     @apply bg-black/10 dark:bg-white/10 backdrop-blur-2xl border border-black/15 dark:border-white/20;
   }
   .gradient-primary {
-    @apply bg-gradient-to-r from-purple-600 to-blue-500;
+    background: linear-gradient(to right, var(--accent-color, #7c3aed), var(--accent-color-end, #3b82f6));
   }
   .gradient-accent {
-    @apply bg-gradient-to-r from-pink-500 to-purple-600;
+    background: linear-gradient(to right, var(--accent-color, #ec4899), var(--accent-color-end, #7c3aed));
   }
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-600 dark:from-purple-400 to-blue-600 dark:to-blue-400;
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(to right, var(--accent-color, #7c3aed), var(--accent-color-end, #3b82f6));
   }
 }
 

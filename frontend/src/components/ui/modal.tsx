@@ -6,7 +6,7 @@ import { X } from 'lucide-react';
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title?: string;
+  title?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -27,10 +27,10 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed inset-x-4 top-[10%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:max-w-lg md:w-full z-50 max-h-[80vh] overflow-y-auto rounded-2xl glass-strong p-6"
+            className="fixed inset-x-4 top-[10%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:max-w-lg md:w-full z-50 max-h-[80vh] overflow-y-auto rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-xl p-6"
           >
             <div className="flex items-center justify-between mb-4">
-              {title && <h2 className="text-xl font-semibold">{title}</h2>}
+              {title && <div className="text-xl font-semibold">{title}</div>}
               <button
                 onClick={onClose}
                 className="p-2 rounded-xl hover:bg-white/10 transition-colors ml-auto"

@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Gift, Send, MessageCircle, CreditCard } from 'lucide-react';
+import { Gift, Send, CreditCard } from 'lucide-react';
+import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { useCartStore } from '@/store/cart-store';
@@ -16,11 +17,18 @@ interface Table {
   name: string;
 }
 
+interface Category {
+  id: number;
+  name: Record<string, string>;
+  image?: string;
+}
+
 interface Product {
   id: number;
   name: Record<string, string>;
   price: string;
   image?: string;
+  category?: Category;
 }
 
 interface GiftModalProps {
@@ -29,12 +37,12 @@ interface GiftModalProps {
 }
 
 export function GiftModal({ isOpen, onClose }: GiftModalProps) {
-  const [step, setStep] = useState<'product' | 'table' | 'confirm'>('product');
+  const [step, setStep] = useState<'category' | 'product' | 'table' | 'confirm'>('category');
   const [tables, setTables] = useState<Table[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
-  const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const { tableId, language } = useCartStore();
 
@@ -42,7 +50,6 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
     title: language === 'tk' ? 'Sowgat iber' : language === 'ru' ? 'Отправить подарок' : language === 'tr' ? 'Hediye gonder' : 'Send a Gift',
     selectItem: language === 'tk' ? 'Sowgat bermek ucin haryt sayla' : language === 'ru' ? 'Выберите товар для подарка' : language === 'tr' ? 'Hediye icin urun sec' : 'Select an item to send as a gift',
     selectTable: language === 'tk' ? 'Stol sayla' : language === 'ru' ? 'Выберите стол' : language === 'tr' ? 'Masa sec' : 'Select the table to send to',
-    message: language === 'tk' ? 'Hat yazyng...' : language === 'ru' ? 'Напишите сообщение...' : language === 'tr' ? 'Mesajinizi yazin...' : 'Write your message...',
     sending: language === 'tk' ? 'Iberilýar' : language === 'ru' ? 'Отправляю' : language === 'tr' ? 'Gonderiliyor' : 'Sending',
     toTable: language === 'tk' ? 'Stol' : language === 'ru' ? 'Стол' : language === 'tr' ? 'Masa' : 'Table',
     youPay: language === 'tk' ? 'Siz toleyarsiniz' : language === 'ru' ? 'Вы оплачиваете' : language === 'tr' ? 'Siz odiyorsunuz' : 'You will be charged',
@@ -50,14 +57,25 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
     send: language === 'tk' ? 'Iber' : language === 'ru' ? 'Отправить' : language === 'tr' ? 'Gonder' : 'Send Gift',
   };
 
+  const categories = products.reduce<Category[]>((acc, product) => {
+    if (product.category && !acc.find((c) => c.id === product.category!.id)) {
+      acc.push(product.category);
+    }
+    return acc;
+  }, []);
+
+  const filteredProducts = selectedCategory
+    ? products.filter((p) => p.category?.id === selectedCategory.id)
+    : products;
+
   useEffect(() => {
     if (isOpen) {
       api.get<Table[]>('/tables').then(setTables);
       api.get<Product[]>('/menu/products').then(setProducts);
-      setStep('product');
+      setStep('category');
+      setSelectedCategory(null);
       setSelectedProduct(null);
       setSelectedTable(null);
-      setMessage('');
     }
   }, [isOpen]);
 
@@ -70,7 +88,6 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
         senderTableId: tableId,
         receiverTableId: selectedTable.id,
         productId: selectedProduct.id,
-        message: message || undefined,
       });
       toast.success(`Gift sent to ${labels.toTable} ${selectedTable.number}!`);
       onClose();
@@ -82,31 +99,81 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={labels.title}>
+    <Modal isOpen={isOpen} onClose={onClose} title={
+      <span className="flex items-center gap-2">
+        <DotLottieReact src="/gift-animation.lottie" loop autoplay className="h-8 w-8" />
+        {labels.title}
+      </span>
+    }>
       <div className="space-y-4">
-        {/* Step 1: Product */}
-        {step === 'product' && (
+        {/* Step 1: Category */}
+        {step === 'category' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
             <p className="text-sm text-muted-foreground">{labels.selectItem}</p>
             <div className="grid grid-cols-2 gap-2 max-h-[40vh] overflow-y-auto">
-              {products.map((product) => (
+              {categories.map((category) => (
                 <button
-                  key={product.id}
-                  onClick={() => { setSelectedProduct(product); setStep('table'); }}
-                  className="p-3 rounded-xl text-left transition-all bg-white/5 hover:bg-white/10 hover:border-pink-500/30 border border-transparent"
+                  key={category.id}
+                  onClick={() => { setSelectedCategory(category); setStep('product'); }}
+                  className="rounded-xl overflow-hidden text-center transition-all bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 hover:border-pink-500/30 border border-transparent"
                 >
-                  {product.image && (
-                    <img src={getImageUrl(product.image)} alt="" className="w-full h-20 rounded-lg object-cover mb-2" />
+                  {category.image ? (
+                    <img src={getImageUrl(category.image)} alt="" className="w-full h-20 object-cover" />
+                  ) : (
+                    <div className="w-full h-20 bg-zinc-200 dark:bg-white/10 flex items-center justify-center">
+                      <Gift size={24} className="text-muted-foreground" />
+                    </div>
                   )}
-                  <p className="text-sm font-medium truncate">
-                    {getLocalizedName(product.name, language)}
-                  </p>
-                  <p className="text-xs text-purple-400 mt-1">
-                    {formatCurrency(parseFloat(product.price))}
-                  </p>
+                  <div className="p-3">
+                    <p className="text-sm font-semibold">
+                      {getLocalizedName(category.name, language)}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {products.filter((p) => p.category?.id === category.id).length} {language === 'tr' ? 'urun' : language === 'ru' ? 'товар.' : 'items'}
+                    </p>
+                  </div>
                 </button>
               ))}
             </div>
+          </motion.div>
+        )}
+
+        {/* Step 2: Product */}
+        {step === 'product' && (
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-3">
+            {selectedCategory && (
+              <p className="text-sm font-medium text-pink-400">
+                {getLocalizedName(selectedCategory.name, language)}
+              </p>
+            )}
+            <div className="flex flex-col gap-2 max-h-[40vh] overflow-y-auto">
+              {filteredProducts.map((product) => (
+                <button
+                  key={product.id}
+                  onClick={() => { setSelectedProduct(product); setStep('table'); }}
+                  className="flex items-center gap-3 p-3 rounded-xl text-left transition-all bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 hover:border-pink-500/30 border border-transparent"
+                >
+                  {product.image ? (
+                    <img src={getImageUrl(product.image)} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-zinc-200 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
+                      <Gift size={16} className="text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {getLocalizedName(product.name, language)}
+                    </p>
+                    <p className="text-xs text-purple-400 mt-0.5">
+                      {formatCurrency(parseFloat(product.price))}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            <Button variant="ghost" onClick={() => setStep('category')} className="w-full">
+              {labels.back}
+            </Button>
           </motion.div>
         )}
 
@@ -146,23 +213,6 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
               <p className="text-sm text-muted-foreground">
                 → {labels.toTable} {selectedTable.number}
               </p>
-            </div>
-
-            {/* Message input */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <MessageCircle size={14} className="text-pink-400" />
-                <label className="text-sm font-medium">
-                  {language === 'tk' ? 'Hatyng' : language === 'ru' ? 'Сообщение' : language === 'tr' ? 'Mesaj' : 'Message'}
-                </label>
-              </div>
-              <textarea
-                placeholder={labels.message}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={2}
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 focus:outline-none focus:border-pink-500/50 text-sm resize-none"
-              />
             </div>
 
             {/* Payment notice */}

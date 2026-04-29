@@ -15,7 +15,7 @@ router.post('/', [
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   try {
-    const { senderTableId, receiverTableId, productId, message } = req.body;
+    const { senderTableId, receiverTableId, productId } = req.body;
 
     if (senderTableId === receiverTableId) {
       return res.status(400).json({ error: 'Cannot send gift to your own table' });
@@ -25,7 +25,7 @@ router.post('/', [
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
     const gift = await prisma.gift.create({
-      data: { senderTableId, receiverTableId, productId, message },
+      data: { senderTableId, receiverTableId, productId },
       include: {
         product: true,
         senderTable: true,
@@ -70,7 +70,7 @@ router.put('/:id/respond', [
         data: {
           tableId: gift.senderTableId,
           total: product.price,
-          notes: `Gift to Table ${gift.receiverTable.number}${gift.message ? ': ' + gift.message : ''}`,
+          notes: `Gift to Table ${gift.receiverTable.number}`,
           items: {
             create: [{
               productId: product.id,
