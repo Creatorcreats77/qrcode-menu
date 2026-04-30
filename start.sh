@@ -20,15 +20,18 @@ fi
 # Get local IP
 LOCAL_IP=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
 
+# Save starting directory
+START_DIR="$(cd "$(dirname "$0")" && pwd)"
+
 # Start backend
-cd "$(dirname "$0")/backend"
+cd "$START_DIR/backend"
 echo "Starting backend on port 3001..."
 npm run dev &
 BACKEND_PID=$!
 sleep 3
 
 # Start frontend
-cd "$(dirname "$0")/frontend"
+cd "$START_DIR/frontend"
 echo "Starting frontend on port 3000..."
 npm run dev &
 FRONTEND_PID=$!

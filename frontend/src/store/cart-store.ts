@@ -58,6 +58,8 @@ interface CartState {
   tableNumber: string | null;
   sessionId: string | null;
   language: string;
+  _hydrated: boolean;
+  hydrate: () => void;
   addItem: (item: Omit<CartItem, 'quantity'>) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
@@ -71,11 +73,21 @@ interface CartState {
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
-  items: typeof window !== 'undefined' ? loadCart() : [],
+  items: [],
   tableId: null,
   tableNumber: null,
   sessionId: null,
-  language: typeof window !== 'undefined' ? loadLanguage() : 'en',
+  language: 'en',
+  _hydrated: false,
+
+  hydrate: () => {
+    if (get()._hydrated) return;
+    set({
+      items: loadCart(),
+      language: loadLanguage(),
+      _hydrated: true,
+    });
+  },
 
   addItem: (item) => {
     set((state) => {
