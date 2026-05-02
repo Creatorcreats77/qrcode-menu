@@ -191,7 +191,7 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed inset-x-4 top-[6%] bottom-[10%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:max-w-4xl md:h-fit md:top-1/2 md:-translate-y-1/2 md:w-full z-[101] bg-white dark:bg-zinc-900 rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-black/5 dark:border-white/10 overscroll-contain"
+              className="fixed inset-x-4 top-[6%] bottom-[10%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:top-1/2 md:-translate-y-1/2 md:max-w-4xl md:h-[min(800px,85vh)] md:w-full z-[101] bg-white dark:bg-zinc-900 rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-black/5 dark:border-white/10 overscroll-contain"
             >
               {/* Close */}
               <button
@@ -221,7 +221,7 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
               </div>
 
               {/* Content Section */}
-              <div className="flex-1 px-6 pb-6 -mt-10 md:mt-0 relative z-10 flex flex-col bg-white dark:bg-zinc-900 rounded-t-[32px] md:rounded-t-none">
+              <div className="flex-1 px-6 pb-6 -mt-10 md:mt-0 relative z-10 flex flex-col bg-white dark:bg-zinc-900 rounded-t-[32px] md:rounded-t-none overflow-y-auto">
                 <div className="flex-1 pt-6">
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}

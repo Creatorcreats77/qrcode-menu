@@ -21,7 +21,7 @@ function getStorageKey(tableId: string | null): string {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
   const [tableId, setTableIdState] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 

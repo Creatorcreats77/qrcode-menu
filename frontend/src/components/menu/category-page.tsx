@@ -315,7 +315,7 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
 
       {/* Category Grid */}
       <main className="flex-1 px-3 max-w-5xl mx-auto w-full relative z-10 -mt-10 md:-mt-14">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-3 md:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8 justify-center">
           {categories.map((category, index) => {
             const Icon = getCategoryIcon(category.name.en);
             return (

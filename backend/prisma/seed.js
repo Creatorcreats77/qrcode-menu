@@ -16,12 +16,26 @@ async function main() {
     },
   });
 
+  // Helper to generate table codes
+  function generateTableCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
   // Create tables
   for (let i = 1; i <= 12; i++) {
     await prisma.table.upsert({
       where: { number: i },
       update: {},
-      create: { number: i, name: `Table ${i}` },
+      create: { 
+        number: i, 
+        name: `Table ${i}`,
+        tableCode: generateTableCode()
+      },
     });
   }
 
