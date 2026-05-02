@@ -8,17 +8,17 @@
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    --primary: 263 70% 58%;
+    --primary: 21 90% 53%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 14% 92%;
     --secondary-foreground: 222 47% 11%;
     --muted: 220 14% 92%;
     --muted-foreground: 220 9% 46%;
-    --accent: 263 70% 58%;
+    --accent: 21 90% 53%;
     --accent-foreground: 0 0% 100%;
     --border: 220 13% 87%;
     --input: 220 13% 87%;
-    --ring: 263 70% 58%;
+    --ring: 21 90% 53%;
     --radius: 0.75rem;
   }
 
@@ -27,17 +27,17 @@
     --foreground: 210 40% 98%;
     --card: 222 47% 9%;
     --card-foreground: 210 40% 98%;
-    --primary: 263 70% 58%;
+    --primary: 21 90% 53%;
     --primary-foreground: 210 40% 98%;
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
-    --accent: 263 70% 58%;
+    --accent: 21 90% 53%;
     --accent-foreground: 210 40% 98%;
     --border: 217 33% 17%;
     --input: 217 33% 17%;
-    --ring: 263 70% 58%;
+    --ring: 21 90% 53%;
   }
 }
 
@@ -45,6 +45,7 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -54,18 +55,22 @@
   .glass {
     @apply bg-black/5 dark:bg-white/5 backdrop-blur-xl border border-black/10 dark:border-white/10;
   }
+
   .glass-strong {
     @apply bg-black/10 dark:bg-white/10 backdrop-blur-2xl border border-black/15 dark:border-white/20;
   }
+
   .gradient-primary {
-    background: linear-gradient(to right, var(--accent-color, #7c3aed), var(--accent-color-end, #3b82f6));
+    background: linear-gradient(to right, #f97316, #fb923c);
   }
+
   .gradient-accent {
-    background: linear-gradient(to right, var(--accent-color, #ec4899), var(--accent-color-end, #7c3aed));
+    background: linear-gradient(to right, #ea580c, #f97316);
   }
+
   .text-gradient {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(to right, var(--accent-color, #7c3aed), var(--accent-color-end, #3b82f6));
+    background-image: linear-gradient(to right, #f97316, #fb923c);
   }
 }
 
@@ -73,13 +78,16 @@
 ::-webkit-scrollbar {
   width: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: hsl(var(--background));
 }
+
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--muted));
   border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
 }

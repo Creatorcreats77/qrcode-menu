@@ -9,6 +9,8 @@ export interface CartItem {
   notes?: string;
   isGift?: boolean;
   giftFrom?: string;
+  receiverTableId?: number;
+  receiverTableNumber?: string | number;
 }
 
 function generateSessionId(): string {
@@ -29,24 +31,32 @@ function getOrCreateSessionId(tableNumber: string): string {
   return sessionId;
 }
 
-// Persist cart to localStorage
-function saveCart(items: CartItem[]) {
+// Scoped localStorage helpers — key includes tableId when available
+function getCartKey(tableId: number | null): string {
+  return tableId ? `qrmenu_cart_${tableId}` : 'qrmenu_cart';
+}
+
+function getLangKey(tableId: number | null): string {
+  return tableId ? `qrmenu_lang_${tableId}` : 'qrmenu_lang';
+}
+
+function saveCart(items: CartItem[], tableId: number | null) {
   try {
-    localStorage.setItem('qrmenu_cart', JSON.stringify(items));
+    localStorage.setItem(getCartKey(tableId), JSON.stringify(items));
   } catch {}
 }
 
-function loadCart(): CartItem[] {
+function loadCart(tableId: number | null): CartItem[] {
   try {
-    const stored = localStorage.getItem('qrmenu_cart');
+    const stored = localStorage.getItem(getCartKey(tableId));
     if (stored) return JSON.parse(stored);
   } catch {}
   return [];
 }
 
-function loadLanguage(): string {
+function loadLanguage(tableId: number | null): string {
   try {
-    return localStorage.getItem('qrmenu_lang') || 'en';
+    return localStorage.getItem(getLangKey(tableId)) || 'en';
   } catch {
     return 'en';
   }
@@ -82,9 +92,10 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   hydrate: () => {
     if (get()._hydrated) return;
+    const { tableId } = get();
     set({
-      items: loadCart(),
-      language: loadLanguage(),
+      items: loadCart(tableId),
+      language: loadLanguage(tableId),
       _hydrated: true,
     });
   },
@@ -92,19 +103,22 @@ export const useCartStore = create<CartState>((set, get) => ({
   addItem: (item) => {
     set((state) => {
       const existing = state.items.find(
-        (i) => i.productId === item.productId && !i.isGift && !(item.isGift)
+        (i) => i.productId === item.productId &&
+          !i.isGift && !item.isGift &&
+          i.notes === item.notes
       );
+
       let newItems;
-      if (existing) {
+      if (existing && !item.isGift) {
         newItems = state.items.map((i) =>
-          i.productId === item.productId && !i.isGift
+          i.productId === item.productId && !i.isGift && i.notes === item.notes
             ? { ...i, quantity: i.quantity + 1 }
             : i
         );
       } else {
         newItems = [...state.items, { ...item, quantity: 1 }];
       }
-      saveCart(newItems);
+      saveCart(newItems, state.tableId);
       return { items: newItems };
     });
   },
@@ -112,7 +126,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   removeItem: (productId) => {
     set((state) => {
       const newItems = state.items.filter((i) => i.productId !== productId);
-      saveCart(newItems);
+      saveCart(newItems, state.tableId);
       return { items: newItems };
     });
   },
@@ -127,7 +141,7 @@ export const useCartStore = create<CartState>((set, get) => ({
           i.productId === productId ? { ...i, quantity } : i
         );
       }
-      saveCart(newItems);
+      saveCart(newItems, state.tableId);
       return { items: newItems };
     });
   },
@@ -137,17 +151,23 @@ export const useCartStore = create<CartState>((set, get) => ({
       const newItems = state.items.map((i) =>
         i.productId === productId ? { ...i, notes } : i
       );
-      saveCart(newItems);
+      saveCart(newItems, state.tableId);
       return { items: newItems };
     });
   },
 
   clearCart: () => {
-    saveCart([]);
+    const { tableId } = get();
+    saveCart([], tableId);
     set({ items: [] });
   },
 
-  setTableId: (id) => set({ tableId: id }),
+  setTableId: (id) => {
+    // When tableId is set, re-load scoped cart and language
+    const items = loadCart(id);
+    const language = loadLanguage(id);
+    set({ tableId: id, items, language, _hydrated: true });
+  },
 
   setTableSession: (tableNumber: string) => {
     const sessionId = getOrCreateSessionId(tableNumber);
@@ -155,7 +175,8 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   setLanguage: (lang) => {
-    try { localStorage.setItem('qrmenu_lang', lang); } catch {}
+    const { tableId } = get();
+    try { localStorage.setItem(getLangKey(tableId), lang); } catch {}
     set({ language: lang });
   },
 

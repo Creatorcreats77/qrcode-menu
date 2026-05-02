@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, CheckCircle, ChefHat, Truck, XCircle, RefreshCw, Filter, Gift } from 'lucide-react';
+import { Clock, CheckCircle, ChefHat, Truck, XCircle, RefreshCw, Filter, Gift, ShoppingCart } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -119,10 +119,10 @@ export default function OrdersPage() {
   if (loading && orders.length === 0) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-12 w-48 rounded-xl" />
         <div className="space-y-4">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} className="h-36 rounded-2xl" />
           ))}
         </div>
       </div>
@@ -130,71 +130,92 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-8 pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Orders</h1>
-          <p className="text-muted-foreground">{orders.length} orders found</p>
+          <h1 className="text-2xl font-bold dark:text-white">Orders</h1>
+          <p className="text-sm text-zinc-500 font-medium mt-1">{orders.length} orders found</p>
         </div>
-        <Button variant="secondary" onClick={fetchOrders}>
-          <RefreshCw size={16} className="mr-2" />
-          Refresh
-        </Button>
-      </div>
-
-      {/* Status Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          onClick={() => setFilter('')}
-          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-            !filter ? 'gradient-primary text-white' : 'glass text-muted-foreground hover:text-foreground'
-          }`}
+        <button 
+          onClick={fetchOrders}
+          className="flex items-center gap-2 px-4 py-2.5 bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 rounded-xl transition-all text-sm font-bold text-zinc-600 dark:text-white"
         >
-          All
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          Refresh
         </button>
-        {Object.entries(statusConfig).map(([key, config]) => (
-          <button
-            key={key}
-            onClick={() => setFilter(key)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-              filter === key ? 'gradient-primary text-white' : 'glass text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {config.label}
-          </button>
-        ))}
       </div>
 
-      {/* Table Filter */}
-      {tables.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <Filter size={14} className="text-muted-foreground" />
-          <span className="text-xs text-muted-foreground mr-1">Table:</span>
-          <button
-            onClick={() => setTableFilter(null)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              tableFilter === null ? 'gradient-primary text-white' : 'glass text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            All
-          </button>
-          {tables.map((table) => (
+      {/* Filters Section */}
+      <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-6 shadow-sm border border-black/5 dark:border-white/10 space-y-6">
+        {/* Status Filters */}
+        <div>
+          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-3">Filter by Status</p>
+          <div className="flex gap-2 flex-wrap">
             <button
-              key={table.id}
-              onClick={() => setTableFilter(table.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                tableFilter === table.id ? 'gradient-primary text-white' : 'glass text-muted-foreground hover:text-foreground'
+              onClick={() => setFilter('')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
+                !filter 
+                  ? 'bg-orange-600 text-white border-orange-600 shadow-lg shadow-orange-600/20' 
+                  : 'bg-zinc-50 dark:bg-black/20 text-zinc-500 dark:text-zinc-400 border-black/5 dark:border-white/5 hover:bg-zinc-100 dark:hover:bg-white/5'
               }`}
             >
-              {table.name || `Table ${table.number}`}
+              All Orders
             </button>
-          ))}
+            {Object.entries(statusConfig).map(([key, config]) => (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 ${
+                  filter === key 
+                    ? 'bg-orange-600 text-white border-orange-600 shadow-lg shadow-orange-600/20' 
+                    : 'bg-zinc-50 dark:bg-black/20 text-zinc-500 dark:text-zinc-400 border-black/5 dark:border-white/5 hover:bg-zinc-100 dark:hover:bg-white/5'
+                }`}
+              >
+                <config.icon size={14} className={filter === key ? 'text-white' : config.color} />
+                {config.label}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
+
+        {/* Table Filter */}
+        {tables.length > 0 && (
+          <div className="pt-4 border-t border-black/5 dark:border-white/5">
+            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+              <Filter size={12} /> Filter by Table
+            </p>
+            <div className="flex gap-2 flex-wrap">
+              <button
+                onClick={() => setTableFilter(null)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                  tableFilter === null 
+                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white' 
+                    : 'bg-zinc-50 dark:bg-black/20 text-zinc-500 border-black/5 dark:border-white/5'
+                }`}
+              >
+                All Tables
+              </button>
+              {tables.map((table) => (
+                <button
+                  key={table.id}
+                  onClick={() => setTableFilter(table.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+                    tableFilter === table.id 
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white' 
+                      : 'bg-zinc-50 dark:bg-black/20 text-zinc-500 border-black/5 dark:border-white/5'
+                  }`}
+                >
+                  {table.name || `Table ${table.number}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Orders List */}
       <div className="space-y-4">
-        <AnimatePresence>
+        <AnimatePresence mode="popLayout">
           {orders.map((order) => {
             const config = statusConfig[order.status] || statusConfig.pending;
             const StatusIcon = config.icon;
@@ -207,104 +228,124 @@ export default function OrdersPage() {
                 layout
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="group"
               >
-                <Card className={`transition-all ${
-                hasGiftItems ? 'border-pink-500/20 hover:border-pink-500/40' : 'hover:border-purple-500/20'
-              }`}>
-                  <CardContent>
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div className="flex items-start gap-4">
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                          hasGiftItems ? 'bg-pink-500/20' :
-                          order.status === 'pending' ? 'bg-yellow-500/20' :
-                          order.status === 'preparing' ? 'bg-blue-500/20' :
-                          order.status === 'ready' ? 'bg-green-500/20' :
-                          'bg-white/10'
-                        }`}>
-                          {hasGiftItems ? (
-                            <Gift size={22} className="text-pink-400" />
-                          ) : (
-                            <StatusIcon size={22} className={config.color} />
-                          )}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="font-semibold">Order #{order.id}</span>
-                            <Badge variant={config.badge as any}>{config.label}</Badge>
-                            {hasGiftItems && (
-                              <Badge variant="gift">Gift Order</Badge>
-                            )}
+                <div className={`bg-white dark:bg-zinc-900 p-6 rounded-[24px] shadow-sm border transition-all ${
+                  hasGiftItems ? 'border-pink-500/20 ring-1 ring-pink-500/10' : 'border-black/5 dark:border-white/10'
+                }`}>
+                  <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+                    <div className="flex-1">
+                      {/* Order Header */}
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-12 h-12 rounded-[16px] flex items-center justify-center shadow-sm border ${
+                            hasGiftItems ? 'bg-pink-50 border-pink-100 text-pink-500' :
+                            order.status === 'pending' ? 'bg-orange-50 border-orange-100 text-orange-500' :
+                            order.status === 'preparing' ? 'bg-blue-50 border-blue-100 text-blue-500' :
+                            order.status === 'ready' ? 'bg-emerald-50 border-emerald-100 text-emerald-500' :
+                            'bg-zinc-50 border-zinc-100 text-zinc-400'
+                          }`}>
+                            {hasGiftItems ? <Gift size={22} /> : <StatusIcon size={22} />}
                           </div>
-                          <p className="text-sm text-muted-foreground mb-1">
-                            Table {order.table?.number}
-                            {order.sessionId && (
-                              <span className="ml-1.5 text-xs font-mono bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded">
-                                #{order.sessionId}
-                              </span>
-                            )}
-                            {' '}&bull; {new Date(order.createdAt).toLocaleString()}
-                          </p>
-                          {/* Gift note */}
-                          {order.notes && order.notes.includes('Gift to') && (
-                            <p className="text-xs text-pink-400 mb-2 flex items-center gap-1">
-                              <Gift size={11} />
-                              {order.notes}
+                          <div>
+                            <h3 className="font-bold dark:text-white">Order #{order.id}</h3>
+                            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                              {new Date(order.createdAt).toLocaleTimeString()} &bull; {new Date(order.createdAt).toLocaleDateString()}
                             </p>
-                          )}
-                          <div className="space-y-1">
-                            {order.items.map((item) => (
-                              <div key={item.id} className="flex items-center gap-2 text-sm">
-                                <span className="text-muted-foreground">{item.quantity}x</span>
-                                <span>{item.product.name.en || Object.values(item.product.name)[0]}</span>
-                                {item.isGift && (
-                                  <Badge variant="gift">Gift</Badge>
-                                )}
-                                {item.notes && (
-                                  <span className="text-xs text-muted-foreground italic">({item.notes})</span>
-                                )}
-                                <span className="text-muted-foreground ml-auto">
-                                  {formatCurrency(parseFloat(item.price) * item.quantity)}
-                                </span>
-                              </div>
-                            ))}
                           </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {hasGiftItems && (
+                            <span className="text-[10px] font-bold bg-pink-100 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400 px-3 py-1 rounded-full uppercase">Gift</span>
+                          )}
+                          <span className={`text-[10px] font-bold px-3 py-1 rounded-full uppercase border ${
+                            order.status === 'pending' ? 'bg-orange-100/50 border-orange-200 text-orange-600' :
+                            order.status === 'preparing' ? 'bg-blue-100/50 border-blue-200 text-blue-600' :
+                            order.status === 'ready' ? 'bg-emerald-100/50 border-emerald-200 text-emerald-600' :
+                            'bg-zinc-100/50 border-zinc-200 text-zinc-500'
+                          }`}>
+                            {config.label}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-end gap-2 ml-auto">
-                        <span className="text-xl font-bold text-gradient">
-                          {formatCurrency(parseFloat(order.total))}
-                        </span>
+                      {/* Order Info */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div className="bg-zinc-50 dark:bg-black/20 p-3 rounded-2xl border border-black/5 dark:border-white/5">
+                          <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Table</p>
+                          <p className="text-sm font-bold dark:text-white">Table {order.table?.number} <span className="text-zinc-400 font-medium text-xs">#{order.sessionId}</span></p>
+                        </div>
+                        {order.notes && (
+                          <div className="bg-orange-50/50 dark:bg-orange-500/5 p-3 rounded-2xl border border-orange-100 dark:border-orange-500/10">
+                            <p className="text-[10px] font-bold text-orange-400 uppercase tracking-widest mb-1">Instructions</p>
+                            <p className="text-sm font-medium dark:text-orange-200">{order.notes}</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Items List */}
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Ordered Items</p>
+                        <div className="bg-zinc-50 dark:bg-black/20 rounded-2xl border border-black/5 dark:border-white/5 overflow-hidden">
+                          {order.items.map((item, idx) => (
+                            <div key={item.id} className={`flex items-center justify-between p-3 ${idx !== order.items.length - 1 ? 'border-b border-black/5 dark:border-white/5' : ''}`}>
+                              <div className="flex items-center gap-3">
+                                <span className="w-6 h-6 bg-white dark:bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-bold shadow-sm">{item.quantity}x</span>
+                                <span className="text-sm font-bold dark:text-white">{item.product.name.en || Object.values(item.product.name)[0]}</span>
+                                {item.isGift && <Gift size={12} className="text-pink-500" />}
+                              </div>
+                              <span className="text-xs font-bold text-zinc-500">{formatCurrency(parseFloat(item.price) * item.quantity)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions Side */}
+                    <div className="lg:w-48 flex flex-col lg:items-end justify-between lg:pt-2">
+                      <div className="text-right mb-6 lg:mb-0">
+                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Total Amount</p>
+                        <p className="text-3xl font-black dark:text-white">{formatCurrency(parseFloat(order.total))}</p>
+                      </div>
+
+                      <div className="flex flex-col gap-2 w-full">
                         {nextStatus && (
-                          <Button
-                            size="sm"
+                          <button
                             onClick={() => updateStatus(order.id, nextStatus)}
+                            className={`w-full py-3 rounded-xl font-bold text-sm transition-all shadow-lg active:scale-95 ${
+                              nextStatus === 'preparing' ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20' :
+                              nextStatus === 'ready' ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20' :
+                              'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 shadow-black/20'
+                            }`}
                           >
                             Mark as {statusConfig[nextStatus]?.label}
-                          </Button>
+                          </button>
                         )}
                         {order.status === 'pending' && (
-                          <Button
-                            size="sm"
-                            variant="destructive"
+                          <button
                             onClick={() => updateStatus(order.id, 'cancelled')}
+                            className="w-full py-3 rounded-xl font-bold text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all"
                           >
-                            Cancel
-                          </Button>
+                            Cancel Order
+                          </button>
                         )}
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </motion.div>
             );
           })}
         </AnimatePresence>
 
         {orders.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground">
-            No orders found
+          <div className="text-center py-20 bg-white dark:bg-zinc-900 rounded-[24px] border border-black/5 dark:border-white/10 shadow-sm">
+            <div className="w-16 h-16 bg-zinc-50 dark:bg-black/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <ShoppingCart size={28} className="text-zinc-200" />
+            </div>
+            <h3 className="text-lg font-bold dark:text-white">No orders found</h3>
+            <p className="text-sm text-zinc-400 mt-1 font-medium">Try changing your filters or checking back later.</p>
           </div>
         )}
       </div>

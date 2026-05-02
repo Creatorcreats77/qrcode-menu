@@ -44,7 +44,7 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   const [sending, setSending] = useState(false);
-  const { tableId, language } = useCartStore();
+  const { tableId, language, addItem } = useCartStore();
 
   const labels = {
     title: language === 'tk' ? 'Sowgat iber' : language === 'ru' ? 'Отправить подарок' : language === 'tr' ? 'Hediye gonder' : 'Send a Gift',
@@ -79,23 +79,21 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
     }
   }, [isOpen]);
 
-  const handleSendGift = async () => {
+  const handleSendGift = () => {
     if (!selectedProduct || !selectedTable || !tableId) return;
-    setSending(true);
+    
+    addItem({
+      productId: selectedProduct.id,
+      name: selectedProduct.name,
+      price: parseFloat(selectedProduct.price),
+      image: selectedProduct.image,
+      isGift: true,
+      receiverTableId: selectedTable.id,
+      receiverTableNumber: selectedTable.number
+    });
 
-    try {
-      await api.post('/gifts', {
-        senderTableId: tableId,
-        receiverTableId: selectedTable.id,
-        productId: selectedProduct.id,
-      });
-      toast.success(`Gift sent to ${labels.toTable} ${selectedTable.number}!`);
-      onClose();
-    } catch (error) {
-      toast.error('Failed to send gift');
-    } finally {
-      setSending(false);
-    }
+    toast.success(`${getLocalizedName(selectedProduct.name, language)} added to cart!`);
+    onClose();
   };
 
   return (
@@ -110,7 +108,7 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
         {step === 'category' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
             <p className="text-sm text-muted-foreground">{labels.selectItem}</p>
-            <div className="grid grid-cols-2 gap-2 max-h-[40vh] overflow-y-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[50vh] overflow-y-auto pr-1">
               {categories.map((category) => (
                 <button
                   key={category.id}
@@ -146,26 +144,30 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
                 {getLocalizedName(selectedCategory.name, language)}
               </p>
             )}
-            <div className="flex flex-col gap-2 max-h-[40vh] overflow-y-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[50vh] overflow-y-auto pr-1">
               {filteredProducts.map((product) => (
                 <button
                   key={product.id}
                   onClick={() => { setSelectedProduct(product); setStep('table'); }}
-                  className="flex items-center gap-3 p-3 rounded-xl text-left transition-all bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 hover:border-pink-500/30 border border-transparent"
+                  className="rounded-xl overflow-hidden text-center transition-all bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 hover:border-pink-500/30 border border-transparent flex flex-col"
                 >
-                  {product.image ? (
-                    <img src={getImageUrl(product.image)} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-zinc-200 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
-                      <Gift size={16} className="text-muted-foreground" />
+                  <div className="h-24 w-full bg-zinc-200 dark:bg-white/10 relative overflow-hidden shrink-0">
+                    {product.image ? (
+                      <img src={getImageUrl(product.image)} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Gift size={20} className="text-muted-foreground/30" />
+                      </div>
+                    )}
+                    <div className="absolute top-2 right-2">
+                      <span className="bg-white/90 dark:bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-lg text-[10px] font-bold text-pink-500 border border-pink-500/20">
+                        {formatCurrency(parseFloat(product.price))}
+                      </span>
                     </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
+                  </div>
+                  <div className="p-3 flex-1 flex flex-col justify-center">
+                    <p className="text-xs font-bold leading-tight">
                       {getLocalizedName(product.name, language)}
-                    </p>
-                    <p className="text-xs text-purple-400 mt-0.5">
-                      {formatCurrency(parseFloat(product.price))}
                     </p>
                   </div>
                 </button>
@@ -181,17 +183,19 @@ export function GiftModal({ isOpen, onClose }: GiftModalProps) {
         {step === 'table' && (
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-3">
             <p className="text-sm text-muted-foreground">{labels.selectTable}</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[50vh] overflow-y-auto pr-1">
               {tables
                 .filter((t) => t.id !== tableId)
                 .map((table) => (
                   <button
                     key={table.id}
                     onClick={() => { setSelectedTable(table); setStep('confirm'); }}
-                    className="p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all text-center"
+                    className="p-4 rounded-xl bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 border border-transparent hover:border-pink-500/30 transition-all text-center"
                   >
-                    <span className="text-lg font-bold">{table.number}</span>
-                    <p className="text-xs text-muted-foreground mt-1">{labels.toTable}</p>
+                    <div className="w-8 h-8 rounded-full bg-pink-500/10 flex items-center justify-center mx-auto mb-2">
+                      <span className="text-xs font-bold text-pink-500">{table.number}</span>
+                    </div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{labels.toTable}</p>
                   </button>
                 ))}
             </div>

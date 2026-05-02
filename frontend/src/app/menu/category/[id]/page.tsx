@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
+import { useTheme } from '@/components/theme-provider';
 import { MenuContent } from '@/components/menu/menu-content';
 import { CartModal } from '@/components/cart/cart-modal';
 import { GiftNotification } from '@/components/gift/gift-notification';
@@ -15,6 +16,7 @@ function CategoryPageContent() {
   const router = useRouter();
   const [cartOpen, setCartOpen] = useState(false);
   const { setTableId, setTableSession, tableId } = useCartStore();
+  const { setTableId: setThemeTableId } = useTheme();
 
   const categoryId = params.id ? parseInt(params.id as string) : null;
 
@@ -24,10 +26,11 @@ function CategoryPageContent() {
       const id = parseInt(tableParam);
       setTableId(id);
       setTableSession(tableParam);
+      setThemeTableId(tableParam);
       const socket = getSocket();
       socket.emit('join-table', id);
     }
-  }, [searchParams, setTableId, setTableSession]);
+  }, [searchParams, setTableId, setTableSession, setThemeTableId]);
 
   const goHome = () => {
     const tableParam = tableId || searchParams.get('table') || '';

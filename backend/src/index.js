@@ -27,10 +27,7 @@ const io = new Server(server, {
 });
 
 app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'http://192.168.100.83:3000', // Add your specific IP here
-  ],
+  origin: true,
   credentials: true,
 }));
 app.use(express.json());

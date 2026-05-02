@@ -10,7 +10,7 @@ import { CategoryTabs } from './category-tabs';
 import { GiftButton } from '@/components/gift/gift-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTheme } from '@/components/theme-provider';
-import { Sun, Moon, ChevronDown, ChevronLeft, Coffee, Package, X, ChevronRight } from 'lucide-react';
+import { Sun, Moon, ChevronDown, ChevronLeft, Coffee, Package, X, ChevronRight, Utensils } from 'lucide-react';
 
 interface Category {
   id: number;
@@ -110,6 +110,7 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<number>(0);
+  const [mounted, setMounted] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [cafeSettings, setCafeSettings] = useState<CafeSettings>({});
   const [expandedCombo, setExpandedCombo] = useState<number | null>(null);
@@ -119,6 +120,10 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   const langRef = useRef<HTMLDivElement>(null);
   const isScrollingByClick = useRef(false);
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const fetchMenu = async () => {
@@ -222,15 +227,17 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
 
   const currentLang = languages.find((l) => l.code === language) || languages[0];
 
+  const lang = mounted ? language : 'en';
+
   const tableLabel =
-    language === 'tk' ? 'Stol' :
-    language === 'ru' ? 'Стол' :
-    language === 'tr' ? 'Masa' : 'Table';
+    lang === 'tk' ? 'Stol' :
+    lang === 'ru' ? 'Стол' :
+    lang === 'tr' ? 'Masa' : 'Table';
 
   const setLabel =
-    language === 'tk' ? 'Taýýar setler' :
-    language === 'ru' ? 'Готовые сеты' :
-    language === 'tr' ? 'Hazir Setler' : 'Ready Sets';
+    lang === 'tk' ? 'Taýýar setler' :
+    lang === 'ru' ? 'Готовые сеты' :
+    lang === 'tr' ? 'Hazir Setler' : 'Ready Sets';
 
   const activeBg = theme === 'dark' ? cafeSettings.backgroundColorDark : cafeSettings.backgroundColorLight;
   const activeAccent = theme === 'dark' ? cafeSettings.accentColorDark : cafeSettings.accentColorLight;
@@ -250,72 +257,64 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   }
 
   return (
-    <div
-      className={`pb-28 ${activeBg && getContrastColor(activeBg) === 'light' ? 'text-white' : ''}`}
-      style={{
-        ...(activeBg ? { backgroundColor: activeBg } : {}),
-        ...(activeAccent ? {
-          '--accent-color': activeAccent,
-          '--accent-color-end': shiftHue(activeAccent, 40),
-        } as React.CSSProperties : {}),
-      }}
-    >
+    <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950 pb-28">
       {/* Header */}
-      <div
-        className={`sticky top-0 z-40 backdrop-blur-xl border-b border-border ${!activeBg ? 'bg-background/80' : ''}`}
-        style={activeBg ? { backgroundColor: `${activeBg}cc` } : undefined}
-      >
-        <div className="p-3 px-4">
-          <div className="flex items-center justify-between">
-            {/* Left: Back + Logo + Cafe Name */}
-            <div className="flex items-center gap-2">
-              {onBack && (
-                <button
-                  onClick={onBack}
-                  className="p-2 -ml-1 rounded-xl glass hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-              )}
-              {cafeSettings.logo ? (
-                <img
-                  src={getImageUrl(cafeSettings.logo)}
-                  alt="Cafe"
-                  className="w-9 h-9 rounded-xl object-contain"
-                />
-              ) : (
-                <div className="w-9 h-9 gradient-primary rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
-                  <Coffee size={18} className="text-white" />
-                </div>
-              )}
-              <div className="flex flex-col">
-                <h1 className="text-sm font-bold truncate max-w-[100px]">
-                  {cafeSettings.name || 'Menu'}
-                </h1>
-                {tableId && (
-                  <span className="text-[10px] text-muted-foreground">
-                    {tableLabel} {tableId}
-                  </span>
-                )}
-              </div>
+      <header className="flex-shrink-0 px-4 pt-2 pb-2 sticky top-0 z-20 dark:bg-black bg-white border-b border-black/5 dark:border-white/10">
+        <div className="max-w-5xl mx-auto flex items-center justify-between">
+          {/* Left - Back + Table */}
+          <div className="flex items-center gap-3">
+            {onBack && (
+              <button
+                onClick={onBack}
+                className="w-10 h-10 rounded-full flex items-center justify-center bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 shadow-sm active:scale-95 transition-all"
+              >
+                <ChevronLeft size={18} className="text-zinc-600 dark:text-zinc-400" />
+              </button>
+            )}
+            <div className="flex flex-col">
+             {tableId ? (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 shadow-sm">
+              <Utensils size={14} className="text-orange-500" />
+              <span className="text-sm font-bold">
+                {tableLabel} {tableId}
+              </span>
             </div>
+          ) : (
+            <div /> // keeps spacing when no table
+          )}
+            </div>
+          </div>
 
-            {/* Right: Actions */}
-            <div className="flex items-center gap-1.5">
-              {/* Language Dropdown */}
-              <div ref={langRef} className="relative">
-                <button
-                  onClick={() => setLangOpen(!langOpen)}
-                  className="flex items-center gap-1 px-2 py-2 rounded-xl glass hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-xs"
-                >
-                  <span>{currentLang.flag}</span>
-                  <ChevronDown size={12} className={`text-muted-foreground transition-transform ${langOpen ? 'rotate-180' : ''}`} />
-                </button>
+          {/* Right - Notification, Theme, Language */}
+          <div className="flex items-center gap-2">
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 shadow-sm active:scale-95 transition-all"
+            >
+              {theme === 'dark' ? (
+                <Sun size={18} className="text-yellow-500" />
+              ) : (
+                <Moon size={18} className="text-zinc-500" />
+              )}
+            </button>
+
+            {/* Language Selector */}
+            <div ref={langRef} className="relative z-50">
+              <button
+                onClick={() => setLangOpen(!langOpen)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white dark:bg-white/5 border border-black/5 dark:border-white/10 shadow-sm active:scale-95 transition-all text-sm"
+              >
+                <span className="text-base">{currentLang.flag}</span>
+                <ChevronDown size={14} className={`text-muted-foreground transition-transform duration-300 ${langOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <AnimatePresence>
                 {langOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    className="absolute right-0 top-full mt-1 w-36 rounded-xl glass-strong shadow-xl overflow-hidden z-50"
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    className="absolute right-0 top-full mt-2 w-40 rounded-2xl bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-xl overflow-hidden"
                   >
                     {languages.map((lang) => (
                       <button
@@ -324,167 +323,162 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
                           setLanguage(lang.code);
                           setLangOpen(false);
                         }}
-                        className={`w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-black/5 dark:hover:bg-white/10 transition-colors ${
-                          language === lang.code ? 'bg-purple-500/10 text-purple-500 dark:text-purple-400' : ''
-                        }`}
+                        className={`w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${language === lang.code ? 'text-purple-600 font-bold bg-purple-50 dark:bg-purple-500/10' : ''
+                          }`}
                       >
-                        <span>{lang.flag}</span>
+                        <span className="text-base">{lang.flag}</span>
                         <span>{lang.name}</span>
                       </button>
                     ))}
                   </motion.div>
                 )}
-              </div>
-
-              {/* Theme Toggle */}
-              <button
-                onClick={toggleTheme}
-                className="p-2 rounded-xl glass hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
-              >
-                {theme === 'dark' ? (
-                  <Sun size={16} className="text-yellow-400" />
-                ) : (
-                  <Moon size={16} className="text-slate-600" />
-                )}
-              </button>
-
-              {/* Gift */}
-              <GiftButton />
+              </AnimatePresence>
             </div>
           </div>
         </div>
 
-        {/* Category Tabs */}
-        <CategoryTabs
-          categories={categories}
-          activeCategory={activeCategory}
-          onSelect={scrollToCategory}
-          language={language}
-        />
-      </div>
+        {/* Category Tabs Section */}
+      </header>
 
-      {/* Combo Banner */}
-      {combos.length > 0 && (
-        <div className="px-4 pt-4">
-          <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">
-            {setLabel}
-          </h3>
-          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide" style={{ scrollbarWidth: 'none' }}>
-            {combos.map((combo, i) => (
-              <motion.div
-                key={combo.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.08 }}
-                className="flex-shrink-0 w-64"
-              >
-                <div
-                  className="relative rounded-2xl overflow-hidden glass hover:border-purple-500/30 transition-all cursor-pointer"
-                  onClick={() => setExpandedCombo(expandedCombo === combo.id ? null : combo.id)}
+      {/* Main Content Wrapper */}
+      <div className="max-w-5xl mx-auto w-full">
+        {/* Combo Banner */}
+        {combos.length > 0 && (
+          <div className="px-4 pt-6">
+            <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-[0.2em] mb-4">
+              {setLabel}
+            </h3>
+            <div className="flex gap-4 overflow-x-auto pb-6 scrollbar-hide -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+              {combos.map((combo, i) => (
+                <motion.div
+                  key={combo.id}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.08 }}
+                  className="flex-shrink-0 w-80"
                 >
-                  {/* Combo image or gradient */}
-                  <div className="h-24 relative overflow-hidden">
-                    {combo.image ? (
-                      <img src={getImageUrl(combo.image)} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-purple-600/30 to-blue-600/30 flex items-center justify-center">
-                        <Package size={28} className="text-purple-400 opacity-50" />
+                  <div
+                    className="relative rounded-[20px] overflow-hidden bg-white dark:bg-zinc-900 shadow-sm border border-black/5 dark:border-white/5 cursor-pointer group"
+                    onClick={() => setExpandedCombo(expandedCombo === combo.id ? null : combo.id)}
+                  >
+                    {/* Combo image or gradient */}
+                    <div className="h-40 relative overflow-hidden">
+                      {combo.image ? (
+                        <img src={getImageUrl(combo.image)} alt="" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                      ) : (
+                        <div className="w-full h-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
+                          <Package size={40} className="text-zinc-300 dark:text-zinc-700" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-white text-lg font-bold truncate drop-shadow-sm">
+                            {getLocalizedName(combo.name, language)}
+                          </h4>
+                          <span className="text-white/70 text-xs font-medium">
+                            {combo.items.reduce((s, ci) => s + ci.quantity, 0)} items
+                          </span>
+                        </div>
+                        <span className="text-white text-sm font-bold bg-orange-600 px-3 py-1 rounded-full shadow-lg">
+                          {formatCurrency(parseFloat(combo.price))}
+                        </span>
                       </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
-                      <span className="text-white text-sm font-bold drop-shadow-lg">
-                        {getLocalizedName(combo.name, language)}
-                      </span>
-                      <span className="text-white text-xs font-bold bg-purple-600/80 px-2 py-0.5 rounded-full">
-                        {formatCurrency(parseFloat(combo.price))}
-                      </span>
+                    </div>
+
+                    <div className="px-4 py-3 flex items-center justify-between dark:text-white">
+                      <span className="text-xs font-medium text-zinc-400">View contents</span>
+                      <ChevronRight size={18} className={`text-zinc-400 transition-transform duration-300 ${expandedCombo === combo.id ? 'rotate-90' : ''}`} />
                     </div>
                   </div>
 
-                  {/* Combo items preview */}
-                  <div className="px-3 py-2 flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                      <span>{combo.items.reduce((s, ci) => s + ci.quantity, 0)} items</span>
-                    </div>
-                    <ChevronRight size={14} className={`text-muted-foreground transition-transform ${expandedCombo === combo.id ? 'rotate-90' : ''}`} />
-                  </div>
-                </div>
-
-                {/* Expanded combo details */}
-                <AnimatePresence>
-                  {expandedCombo === combo.id && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="mt-2 glass rounded-xl p-3 space-y-2">
-                        {combo.items.map((item) => (
-                          <div key={item.id} className="flex items-center gap-2">
-                            {item.product.image ? (
-                              <img src={getImageUrl(item.product.image)} alt="" className="w-8 h-8 rounded-lg object-cover" />
-                            ) : (
-                              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                                <span className="text-xs">🍽️</span>
+                  {/* Expanded combo details */}
+                  <AnimatePresence>
+                    {expandedCombo === combo.id && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-2 glass rounded-2xl p-4 space-y-3">
+                          {combo.items.map((item) => (
+                            <div key={item.id} className="flex items-center gap-3">
+                              {item.product.image ? (
+                                <img src={getImageUrl(item.product.image)} alt="" className="w-10 h-10 rounded-xl object-cover" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                                  <span className="text-sm">🍽️</span>
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {getLocalizedName(item.product.name, language)}
+                                </p>
                               </div>
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-medium truncate">
-                                {getLocalizedName(item.product.name, language)}
-                              </p>
+                              <span className="text-xs text-muted-foreground">x{item.quantity}</span>
                             </div>
-                            <span className="text-[11px] text-muted-foreground">x{item.quantity}</span>
-                          </div>
-                        ))}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddComboToCart(combo);
-                            setExpandedCombo(null);
-                          }}
-                          className="w-full py-2 rounded-xl gradient-primary text-white text-xs font-semibold mt-1"
-                        >
-                          {language === 'tk' ? 'Sebede goş' :
-                           language === 'ru' ? 'В корзину' :
-                           language === 'tr' ? 'Sepete ekle' : 'Add to Cart'}
-                        </button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Products */}
-      <div className="p-4 space-y-8">
-        {categories.map((category, catIndex) => (
-          <motion.div
-            key={category.id}
-            ref={(el) => { sectionRefs.current[category.id] = el; }}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: catIndex * 0.1 }}
-          >
-            <h2 className="text-xl font-bold mb-4 text-gradient">
-              {getLocalizedName(category.name, language)}
-            </h2>
-            <div className="grid grid-cols-2 gap-3">
-              {category.products.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  language={language}
-                  index={index}
-                />
+                          ))}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleAddComboToCart(combo);
+                              setExpandedCombo(null);
+                            }}
+                            className="w-full py-3 rounded-xl gradient-primary text-white text-sm font-semibold mt-2 shadow-lg shadow-purple-500/20 active:scale-95 transition-transform"
+                          >
+                            {lang === 'tk' ? 'Sebede goş' :
+                             lang === 'ru' ? 'В корзину' :
+                             lang === 'tr' ? 'Sepete ekle' : 'Add to Cart'}
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
               ))}
             </div>
-          </motion.div>
-        ))}
+          </div>
+        )}
+
+        <div className="sticky top-[56px] z-10 bg-white dark:bg-zinc-950 border-b border-black/5 dark:border-white/10 shadow-sm">
+          <div className="max-w-5xl mx-auto py-2">
+            <CategoryTabs
+              categories={categories}
+              activeCategory={activeCategory}
+              onSelect={scrollToCategory}
+              language={language}
+            />
+          </div>
+        </div>
+
+        {/* Products Grid */}
+        <div className="p-4 space-y-12">
+          {categories.map((category, catIndex) => (
+            <motion.div
+              key={category.id}
+              ref={(el) => { sectionRefs.current[category.id] = el; }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: catIndex * 0.1 }}
+            >
+              <h2 className="text-2xl font-bold mb-6 text-gradient inline-block border-b-2 border-orange-500/20 pb-1">
+                {getLocalizedName(category.name, language)}
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                {category.products.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    language={language}
+                    index={index}
+                    categoryName={category.name}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </div>
   );

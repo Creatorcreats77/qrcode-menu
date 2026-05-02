@@ -42,10 +42,10 @@ interface ChartData {
 }
 
 const kpiCards = [
-  { key: 'dailyRevenue', label: 'Daily Revenue', icon: DollarSign, color: 'from-green-500 to-emerald-600' },
-  { key: 'weeklyRevenue', label: 'Weekly Revenue', icon: TrendingUp, color: 'from-blue-500 to-cyan-600' },
-  { key: 'monthlyRevenue', label: 'Monthly Revenue', icon: Calendar, color: 'from-purple-500 to-pink-600' },
-  { key: 'totalOrders', label: 'Total Orders', icon: ShoppingCart, color: 'from-orange-500 to-red-600' },
+  { key: 'dailyRevenue', label: 'Daily Revenue', icon: DollarSign, color: 'from-orange-500 to-orange-600', shadow: 'shadow-orange-500/20' },
+  { key: 'weeklyRevenue', label: 'Weekly Revenue', icon: TrendingUp, color: 'from-zinc-800 to-zinc-900', shadow: 'shadow-zinc-800/20' },
+  { key: 'monthlyRevenue', label: 'Monthly Revenue', icon: Calendar, color: 'from-orange-600 to-orange-700', shadow: 'shadow-orange-600/20' },
+  { key: 'totalOrders', label: 'Total Orders', icon: ShoppingCart, color: 'from-zinc-900 to-black', shadow: 'shadow-black/20' },
 ];
 
 export default function DashboardPage() {
@@ -92,13 +92,13 @@ export default function DashboardPage() {
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="glass-strong rounded-xl p-3 shadow-lg">
-          <p className="text-sm font-medium">{label}</p>
-          <p className="text-sm text-purple-400">
+        <div className="bg-white dark:bg-zinc-900 rounded-[12px] p-3 shadow-xl border border-black/5 dark:border-white/10">
+          <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest mb-2">{label}</p>
+          <p className="text-sm font-bold text-orange-600 dark:text-orange-400">
             Revenue: {formatCurrency(payload[0].value)}
           </p>
           {payload[1] && (
-            <p className="text-sm text-blue-400">Orders: {payload[1].value}</p>
+            <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mt-1">Orders: {payload[1].value}</p>
           )}
         </div>
       );
@@ -111,23 +111,23 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
         </div>
-        <Skeleton className="h-96" />
+        <Skeleton className="h-96 rounded-2xl" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8 pb-10">
       <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome to your restaurant overview</p>
+        <h1 className="text-2xl font-bold dark:text-white">Dashboard</h1>
+        <p className="text-sm text-zinc-500 font-medium mt-1">Everything you need to know about your restaurant performance</p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpiCards.map((kpi, index) => (
           <motion.div
             key={kpi.key}
@@ -135,24 +135,25 @@ export default function DashboardPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
           >
-            <Card className="relative overflow-hidden">
-              <div className={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${kpi.color} opacity-10 rounded-full -translate-y-6 translate-x-6`} />
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{kpi.label}</p>
-                    <p className="text-2xl font-bold mt-1">
-                      {kpi.key === 'totalOrders'
-                        ? kpis?.[kpi.key as keyof KPIs]
-                        : formatCurrency(Number(kpis?.[kpi.key as keyof KPIs] || 0))}
-                    </p>
-                  </div>
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${kpi.color} flex items-center justify-center shadow-lg`}>
-                    <kpi.icon size={22} className="text-white" />
-                  </div>
+            <div className="bg-white dark:bg-zinc-900 p-5 rounded-[20px] shadow-sm border border-black/5 dark:border-white/10 relative overflow-hidden group">
+              <div className="flex items-center justify-between relative z-10">
+                <div>
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.15em] mb-1">{kpi.label}</p>
+                  <p className="text-2xl font-bold dark:text-white">
+                    {kpi.key === 'totalOrders'
+                      ? kpis?.[kpi.key as keyof KPIs]
+                      : formatCurrency(Number(kpis?.[kpi.key as keyof KPIs] || 0))}
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
+                <div className={`w-12 h-12 rounded-[14px] bg-gradient-to-br ${kpi.color} flex items-center justify-center shadow-lg ${kpi.shadow} group-hover:scale-110 transition-transform`}>
+                  <kpi.icon size={22} className="text-white" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full">+12.5%</span>
+                <span className="text-[10px] text-zinc-400 font-medium">vs last month</span>
+              </div>
+            </div>
           </motion.div>
         ))}
       </div>
@@ -163,106 +164,128 @@ export default function DashboardPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
       >
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Revenue Overview</CardTitle>
-              <div className="flex gap-1 glass rounded-xl p-1">
-                {(['daily', 'weekly', 'monthly'] as const).map((period) => (
-                  <button
-                    key={period}
-                    onClick={() => setActiveChart(period)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                      activeChart === period
-                        ? 'gradient-primary text-white'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {period.charAt(0).toUpperCase() + period.slice(1)}
-                  </button>
-                ))}
-              </div>
+        <div className="bg-white dark:bg-zinc-900 rounded-[24px] shadow-sm border border-black/5 dark:border-white/10 overflow-hidden">
+          <div className="p-6 border-b border-black/5 dark:border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-lg font-bold dark:text-white">Revenue Overview</h3>
+              <p className="text-xs text-zinc-400 font-medium">Daily income and order volume tracking</p>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="h-80">
+            <div className="flex gap-1 bg-zinc-50 dark:bg-black/20 rounded-xl p-1 border border-black/5 dark:border-white/5">
+              {(['daily', 'weekly', 'monthly'] as const).map((period) => (
+                <button
+                  key={period}
+                  onClick={() => setActiveChart(period)}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                    activeChart === period
+                      ? 'bg-white dark:bg-zinc-800 text-orange-600 dark:text-orange-400 shadow-sm'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  {period.charAt(0).toUpperCase() + period.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="p-6">
+            <div className="h-[350px]">
               <ResponsiveContainer width="100%" height="100%">
                 {activeChart === 'weekly' ? (
                   <BarChart data={getChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="label" stroke="rgba(255,255,255,0.3)" fontSize={12} />
-                    <YAxis stroke="rgba(255,255,255,0.3)" fontSize={12} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                    <XAxis 
+                      dataKey="label" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }}
+                      dx={-10}
+                    />
                     <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="revenue" fill="url(#barGradient)" radius={[4, 4, 0, 0]} />
-                    <defs>
-                      <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#8b5cf6" />
-                        <stop offset="100%" stopColor="#3b82f6" />
-                      </linearGradient>
-                    </defs>
+                    <Bar dataKey="revenue" fill="#f97316" radius={[6, 6, 0, 0]} barSize={32} />
                   </BarChart>
                 ) : (
                   <AreaChart data={getChartData()}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="label" stroke="rgba(255,255,255,0.3)" fontSize={12} />
-                    <YAxis stroke="rgba(255,255,255,0.3)" fontSize={12} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
+                    <XAxis 
+                      dataKey="label" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }}
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }}
+                      dx={-10}
+                    />
                     <Tooltip content={<CustomTooltip />} />
                     <defs>
                       <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                        <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                        <stop offset="0%" stopColor="#f97316" stopOpacity={0.2} />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <Area
                       type="monotone"
                       dataKey="revenue"
-                      stroke="#8b5cf6"
+                      stroke="#f97316"
                       fill="url(#areaGradient)"
-                      strokeWidth={2}
+                      strokeWidth={3}
+                      dot={false}
+                      activeDot={{ r: 6, strokeWidth: 0 }}
                     />
                   </AreaChart>
                 )}
               </ResponsiveContainer>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </motion.div>
 
-      {/* Recent Orders Summary */}
+      {/* Revenue Details Table */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
       >
-        <Card>
-          <CardHeader>
-            <CardTitle>Revenue by Period</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-white/10">
-                    <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Period</th>
-                    <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Revenue</th>
-                    <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Orders</th>
+        <div className="bg-white dark:bg-zinc-900 rounded-[24px] shadow-sm border border-black/5 dark:border-white/10 overflow-hidden">
+          <div className="p-6 border-b border-black/5 dark:border-white/5">
+            <h3 className="text-lg font-bold dark:text-white">Revenue by Period</h3>
+            <p className="text-xs text-zinc-400 font-medium">Detailed breakdown of income per day</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-zinc-50 dark:bg-black/20 text-left">
+                  <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Period</th>
+                  <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400 text-right">Revenue</th>
+                  <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400 text-right">Orders</th>
+                  <th className="py-4 px-6 text-[10px] font-bold uppercase tracking-widest text-zinc-400 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                {weeklyData.map((day, i) => (
+                  <tr key={i} className="hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors">
+                    <td className="py-4 px-6 text-sm font-bold dark:text-white">{day.day} <span className="text-zinc-400 font-medium ml-1">({day.date})</span></td>
+                    <td className="py-4 px-6 text-sm text-right font-bold text-orange-600 dark:text-orange-400">
+                      {formatCurrency(day.revenue)}
+                    </td>
+                    <td className="py-4 px-6 text-sm text-right font-medium dark:text-zinc-300">{day.orders}</td>
+                    <td className="py-4 px-6 text-right">
+                      <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-3 py-1 rounded-full uppercase">Complete</span>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {weeklyData.map((day, i) => (
-                    <tr key={i} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                      <td className="py-3 px-4 text-sm">{day.day} ({day.date})</td>
-                      <td className="py-3 px-4 text-sm text-right text-purple-400 font-medium">
-                        {formatCurrency(day.revenue)}
-                      </td>
-                      <td className="py-3 px-4 text-sm text-right">{day.orders}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </motion.div>
     </div>
   );

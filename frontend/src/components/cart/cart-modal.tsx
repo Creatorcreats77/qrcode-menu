@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import * as React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Minus, Plus, Trash2, Gift, ShoppingBag, MessageSquare, CheckCircle, Sparkles } from 'lucide-react';
+import { Minus, Plus, Trash2, Gift, ShoppingBag, CheckCircle, Sparkles } from 'lucide-react';
 import { useCartStore } from '@/store/cart-store';
 import { getLocalizedName, formatCurrency } from '@/lib/utils';
 import { api, getImageUrl } from '@/lib/api';
@@ -24,23 +24,28 @@ interface OrderResult {
 }
 
 export function CartModal({ isOpen, onClose }: CartModalProps) {
-  const { items, updateQuantity, updateItemNotes, removeItem, clearCart, getTotal, tableId, sessionId, language } = useCartStore();
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmedOrder, setConfirmedOrder] = useState<OrderResult | null>(null);
-  const [expandedNotes, setExpandedNotes] = useState<number | null>(null);
+  const { items, updateQuantity, removeItem, clearCart, getTotal, tableId, sessionId, language } = useCartStore();
+  const [submitting, setSubmitting] = React.useState(false);
+  const [confirmedOrder, setConfirmedOrder] = React.useState<OrderResult | null>(null);
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const lang = mounted ? language : 'en';
 
   const labels = {
-    cart: language === 'tk' ? 'Sebet' : language === 'ru' ? 'Корзина' : language === 'tr' ? 'Sepet' : 'Your Cart',
-    empty: language === 'tk' ? 'Sebet boş' : language === 'ru' ? 'Корзина пуста' : language === 'tr' ? 'Sepet bos' : 'Your cart is empty',
-    emptyDesc: language === 'tk' ? 'Menyudan haryt gosung' : language === 'ru' ? 'Добавьте товары из меню' : language === 'tr' ? 'Menuden urun ekleyin' : 'Add items from the menu to get started',
-    total: language === 'tk' ? 'Jemi' : language === 'ru' ? 'Итого' : language === 'tr' ? 'Toplam' : 'Total',
-    items: language === 'tk' ? 'haryt' : language === 'ru' ? 'товар.' : language === 'tr' ? 'urun' : 'items',
-    placeOrder: language === 'tk' ? 'Sargyt ber' : language === 'ru' ? 'Оформить заказ' : language === 'tr' ? 'Siparis ver' : 'Place Order',
-    notes: language === 'tk' ? 'Bellik...' : language === 'ru' ? 'Примечание...' : language === 'tr' ? 'Not ekle...' : 'Special request...',
-    orderPlaced: language === 'tk' ? 'Sargyt kabul edildi!' : language === 'ru' ? 'Заказ принят!' : language === 'tr' ? 'Siparis alindi!' : 'Order Placed!',
-    orderNumber: language === 'tk' ? 'Sargyt belgisi' : language === 'ru' ? 'Номер заказа' : language === 'tr' ? 'Siparis no' : 'Order Number',
-    preparing: language === 'tk' ? 'Taýýarlanýar...' : language === 'ru' ? 'Готовится...' : language === 'tr' ? 'Hazirlaniyor...' : 'Your order is being prepared...',
-    close: language === 'tk' ? 'Ýapmak' : language === 'ru' ? 'Закрыть' : language === 'tr' ? 'Kapat' : 'Close',
+    cart: lang === 'tk' ? 'Sebet' : lang === 'ru' ? 'Корзина' : lang === 'tr' ? 'Sepet' : 'Your Cart',
+    empty: lang === 'tk' ? 'Sebet boş' : lang === 'ru' ? 'Корзина пуста' : lang === 'tr' ? 'Sepet bos' : 'Your cart is empty',
+    emptyDesc: lang === 'tk' ? 'Menyudan haryt gosung' : lang === 'ru' ? 'Добавьте товары из меню' : lang === 'tr' ? 'Menuden urun ekleyin' : 'Add items from the menu to get started',
+    total: lang === 'tk' ? 'Jemi' : lang === 'ru' ? 'Итого' : lang === 'tr' ? 'Toplam' : 'Total',
+    items: lang === 'tk' ? 'haryt' : lang === 'ru' ? 'товар.' : lang === 'tr' ? 'urun' : 'items',
+    placeOrder: lang === 'tk' ? 'Sargyt ber' : lang === 'ru' ? 'Оформить заказ' : lang === 'tr' ? 'Siparis ver' : 'Place Order',
+    orderPlaced: lang === 'tk' ? 'Sargyt kabul edildi!' : lang === 'ru' ? 'Заказ принят!' : lang === 'tr' ? 'Siparis alindi!' : 'Order Placed!',
+    orderNumber: lang === 'tk' ? 'Sargyt belgisi' : lang === 'ru' ? 'Номер заказа' : lang === 'tr' ? 'Siparis no' : 'Order Number',
+    preparing: lang === 'tk' ? 'Taýýarlanýar...' : lang === 'ru' ? 'Готовится...' : lang === 'tr' ? 'Hazirlaniyor...' : 'Your order is being prepared...',
+    close: lang === 'tk' ? 'Ýapmak' : lang === 'ru' ? 'Закрыть' : lang === 'tr' ? 'Kapat' : 'Close',
   };
 
   const handleSubmitOrder = async () => {
@@ -51,8 +56,8 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
       const orderItems = items.map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
-        notes: item.notes || undefined,
         isGift: item.isGift || false,
+        receiverTableId: item.receiverTableId || undefined,
       }));
 
       const order = await api.post<OrderResult>('/orders', {
@@ -83,7 +88,6 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title={confirmedOrder ? undefined : labels.cart}>
       <AnimatePresence mode="wait">
-        {/* Order Confirmation */}
         {confirmedOrder ? (
           <motion.div
             key="confirmed"
@@ -149,7 +153,6 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
             </motion.div>
           </motion.div>
         ) : items.length === 0 ? (
-          /* Empty Cart */
           <motion.div key="empty" className="text-center py-16 px-4">
             <div className="w-20 h-20 mx-auto rounded-full bg-zinc-100 dark:bg-white/5 flex items-center justify-center mb-5">
               <ShoppingBag size={32} className="text-zinc-300 dark:text-zinc-600" />
@@ -158,9 +161,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
             <p className="text-sm text-zinc-400 dark:text-zinc-500">{labels.emptyDesc}</p>
           </motion.div>
         ) : (
-          /* Cart Items */
           <motion.div key="cart" className="space-y-4">
-            {/* Item count badge */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">
                 {totalItems} {labels.items}
@@ -168,25 +169,22 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
               <div className="flex-1 h-px bg-zinc-200 dark:bg-white/10" />
             </div>
 
-            {/* Cart Items List */}
             <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
-              <AnimatePresence>
+              <AnimatePresence initial={false}>
                 {items.map((item, index) => (
                   <motion.div
-                    key={item.productId}
+                    key={`${item.productId}-${item.isGift}-${item.receiverTableId}`}
                     layout
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: -50, height: 0 }}
+                    exit={{ opacity: 0, x: -50 }}
                     transition={{ delay: index * 0.03 }}
                   >
-                    <div className={`p-3 rounded-xl transition-colors ${
-                      item.isGift
-                        ? 'bg-pink-50 dark:bg-pink-500/10 border border-pink-200 dark:border-pink-500/20'
-                        : 'bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.06] hover:border-zinc-200 dark:hover:border-white/10'
+                    <div className={`p-3 rounded-xl transition-colors ${item.isGift
+                      ? 'bg-pink-50 dark:bg-pink-500/10 border border-pink-200 dark:border-pink-500/20'
+                      : 'bg-zinc-50 dark:bg-white/[0.03] border border-zinc-100 dark:border-white/[0.06] hover:border-zinc-200 dark:hover:border-white/10'
                     }`}>
                       <div className="flex items-center gap-3">
-                        {/* Image */}
                         <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-zinc-100 dark:bg-white/5">
                           {item.image ? (
                             <img src={getImageUrl(item.image)} alt="" className="w-full h-full object-cover" />
@@ -197,7 +195,6 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                           )}
                         </div>
 
-                        {/* Info */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <p className="font-medium text-sm truncate">
@@ -207,9 +204,9 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                               <Badge variant="gift"><Gift size={10} className="mr-1" />Gift</Badge>
                             )}
                           </div>
-                          {item.giftFrom && (
+                          {item.isGift && item.receiverTableNumber && (
                             <p className="text-[11px] text-pink-400 mt-0.5">
-                              Table {item.giftFrom}
+                              To Table {item.receiverTableNumber}
                             </p>
                           )}
                           <p className="text-sm font-semibold text-purple-600 dark:text-purple-400 mt-0.5">
@@ -217,7 +214,6 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                           </p>
                         </div>
 
-                        {/* Quantity Controls */}
                         {!item.isGift && (
                           <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-white/[0.06] rounded-xl p-1">
                             <button
@@ -236,20 +232,7 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                           </div>
                         )}
 
-                        {/* Actions */}
                         <div className="flex flex-col items-center gap-1">
-                          {!item.isGift && (
-                            <button
-                              onClick={() => setExpandedNotes(expandedNotes === item.productId ? null : item.productId)}
-                              className={`p-1.5 rounded-lg transition-colors ${
-                                item.notes
-                                  ? 'text-purple-500 bg-purple-50 dark:bg-purple-500/10'
-                                  : 'text-zinc-400 dark:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10'
-                              }`}
-                            >
-                              <MessageSquare size={13} />
-                            </button>
-                          )}
                           <button
                             onClick={() => removeItem(item.productId)}
                             className="p-1.5 rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
@@ -258,33 +241,12 @@ export function CartModal({ isOpen, onClose }: CartModalProps) {
                           </button>
                         </div>
                       </div>
-
-                      {/* Notes input */}
-                      <AnimatePresence>
-                        {expandedNotes === item.productId && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="overflow-hidden"
-                          >
-                            <input
-                              type="text"
-                              value={item.notes || ''}
-                              onChange={(e) => updateItemNotes(item.productId, e.target.value)}
-                              placeholder={labels.notes}
-                              className="w-full mt-2 px-3 py-2 rounded-lg bg-white dark:bg-white/5 border border-zinc-200 dark:border-white/10 focus:outline-none focus:border-purple-400 dark:focus:border-purple-500/50 text-xs placeholder:text-zinc-400"
-                            />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
                     </div>
                   </motion.div>
                 ))}
               </AnimatePresence>
             </div>
 
-            {/* Total & Submit */}
             <div className="border-t border-zinc-200 dark:border-white/10 pt-4 space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">{labels.total}</span>

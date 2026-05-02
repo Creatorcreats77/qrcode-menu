@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Home, Bell, X } from 'lucide-react';
+import { ShoppingBag, Gift, Bell, X } from 'lucide-react';
 import { useCartStore } from '@/store/cart-store';
 import { getSocket } from '@/lib/socket';
+import { formatCurrency } from '@/lib/utils';
+import { GiftModal } from '../gift/gift-modal';
 
 import toast from 'react-hot-toast';
 
@@ -15,8 +17,7 @@ interface BottomNavProps {
 }
 
 export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProps) {
-  const getItemCount = useCartStore((s) => s.getItemCount);
-  const getTotal = useCartStore((s) => s.getTotal);
+  const items = useCartStore((s) => s.items);
   const tableId = useCartStore((s) => s.tableId);
   const language = useCartStore((s) => s.language);
   const sessionId = useCartStore((s) => s.sessionId);
@@ -24,26 +25,36 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
   const [mounted, setMounted] = useState(false);
   const [waiterState, setWaiterState] = useState<'idle' | 'countdown' | 'called'>('idle');
   const [countdown, setCountdown] = useState(3);
+  const [giftOpen, setGiftOpen] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  const itemCount = mounted ? getItemCount() : 0;
-  const total = mounted ? getTotal() : 0;
+  const itemCount = mounted ? items.reduce((count, item) => count + item.quantity, 0) : 0;
+  const total = mounted ? items.reduce((total, item) => total + item.price * item.quantity, 0) : 0;
+
+  // Use default English until mounted to prevent hydration mismatch
+  // (Zustand store may retain language from previous client-side navigation)
+  const lang = mounted ? language : 'en';
 
   const cartLabel =
-    language === 'tk' ? 'Sebet' :
-    language === 'ru' ? 'Корзина' :
-    language === 'tr' ? 'Sepet' : 'Cart';
+    lang === 'tk' ? 'Sebet' :
+    lang === 'ru' ? 'Корзина' :
+    lang === 'tr' ? 'Sepet' : 'Cart';
 
   const waiterLabel =
-    language === 'tk' ? 'Ofisiant' :
-    language === 'ru' ? 'Официант' :
-    language === 'tr' ? 'Garson' : 'Waiter';
+    lang === 'tk' ? 'Ofisiant' :
+    lang === 'ru' ? 'Официант' :
+    lang === 'tr' ? 'Garson' : 'Waiter';
+
+  const giftLabel =
+    lang === 'tk' ? 'Sowgat' :
+    lang === 'ru' ? 'Подарок' :
+    lang === 'tr' ? 'Hediye' : 'Gift';
 
   const calledLabel =
-    language === 'tk' ? 'Çagyryldy' :
-    language === 'ru' ? 'Вызван' :
-    language === 'tr' ? 'Çağrıldı' : 'Called';
+    lang === 'tk' ? 'Çagyryldy' :
+    lang === 'ru' ? 'Вызван' :
+    lang === 'tr' ? 'Çağrıldı' : 'Called';
 
   // Countdown timer
   useEffect(() => {
@@ -76,23 +87,21 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50">
+    <div className="fixed bottom-0 left-0 right-0 z-30">
       <div className="max-w-lg mx-auto px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-2">
           {/* Navigation bar */}
           <div className="bg-background/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/20">
             <div className="grid grid-cols-3 items-center py-1.5 px-1.5">
 
-              {/* Home */}
+              {/* Gift */}
               <button
-                onClick={onHome}
+                onClick={() => setGiftOpen(true)}
                 className="flex flex-col items-center gap-0.5 py-2 rounded-xl hover:bg-white/5 active:scale-95 transition-all"
               >
-                <Home size={20} className={showHome ? 'text-muted-foreground' : ''} style={!showHome ? { color: 'var(--accent-color, #a78bfa)' } : undefined} />
+                <Gift size={20} className="text-orange-500" />
                 <span className="text-[10px] text-muted-foreground font-medium">
-                  {language === 'tk' ? 'Baş sahypa' :
-                   language === 'ru' ? 'Главная' :
-                   language === 'tr' ? 'Ana Sayfa' : 'Home'}
+                  {giftLabel}
                 </span>
               </button>
 
@@ -108,7 +117,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                       ? 'bg-green-500 shadow-green-500/40'
                       : 'gradient-primary'
                   }`}
-                  style={waiterState === 'idle' ? { boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--accent-color, #7c3aed) 30%, transparent)' } : undefined}
+                  style={waiterState === 'idle' ? { boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--accent-color, #f1995bff) 30%, transparent)' } : undefined}
                 >
                   {/* Outer ring for visual polish */}
                   <div className="absolute inset-[-3px] rounded-full border-[3px] border-background" />
@@ -181,7 +190,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                 className="flex flex-col items-center gap-0.5 py-2 rounded-xl hover:bg-white/5 active:scale-95 transition-all relative"
               >
                 <div className="relative">
-                  <ShoppingBag size={20} className={itemCount > 0 ? '' : 'text-muted-foreground'} style={itemCount > 0 ? { color: 'var(--accent-color, #a78bfa)' } : undefined} />
+                  <ShoppingBag size={20} className={itemCount > 0 ? '' : 'text-muted-foreground'} style={itemCount > 0 ? { color: 'var(--accent-color, #f1995bff)' } : undefined} />
                   <AnimatePresence>
                     {itemCount > 0 && (
                       <motion.span
@@ -189,15 +198,14 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0 }}
-                        className="absolute -top-1 -right-1.5 text-white text-[8px] font-bold rounded-full min-w-[14px] h-[14px] flex items-center justify-center"
-                        style={{ backgroundColor: 'var(--accent-color, #7c3aed)' }}
+                        className="absolute -top-1 -right-1.5 text-white text-[8px] font-bold bg-orange-500 rounded-full min-w-[14px] h-[14px] flex items-center justify-center"
                       >
                         {itemCount}
                       </motion.span>
                     )}
                   </AnimatePresence>
                 </div>
-                <span className={`text-[10px] font-medium ${itemCount > 0 ? '' : 'text-muted-foreground'}`} style={itemCount > 0 ? { color: 'var(--accent-color, #a78bfa)' } : undefined}>
+                <span className={`text-[10px] font-medium ${itemCount > 0 ? '' : 'text-muted-foreground'}`} style={itemCount > 0 ? { color: 'var(--accent-color, #f1995bff)' } : undefined}>
                   {cartLabel}
                 </span>
               </button>
@@ -206,6 +214,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
           </div>
         </div>
       </div>
+      <GiftModal isOpen={giftOpen} onClose={() => setGiftOpen(false)} />
     </div>
   );
 }

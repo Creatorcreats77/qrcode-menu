@@ -62,13 +62,13 @@ export function AdminTopbar({ onMenuToggle }: TopbarProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 glass-strong border-b border-white/5 px-6 py-4">
+    <header className="sticky top-0 z-30 bg-white dark:bg-zinc-950/80 backdrop-blur-md border-b border-black/5 dark:border-white/5 px-6 py-4">
       <div className="flex items-center justify-between">
         <button
           onClick={onMenuToggle}
-          className="lg:hidden p-2 rounded-xl hover:bg-white/10 transition-colors"
+          className="lg:hidden p-2 rounded-xl bg-zinc-50 dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
         >
-          <Menu size={20} />
+          <Menu size={20} className="text-zinc-600 dark:text-zinc-400" />
         </button>
 
         <div className="flex-1" />
@@ -77,14 +77,18 @@ export function AdminTopbar({ onMenuToggle }: TopbarProps) {
         <div className="relative">
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2 rounded-xl hover:bg-white/10 transition-colors"
+            className={`relative p-2 rounded-xl transition-all ${
+              showNotifications 
+                ? 'bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400' 
+                : 'bg-zinc-50 dark:bg-white/5 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10'
+            }`}
           >
             <Bell size={20} />
             {notifications.length > 0 && (
               <motion.span
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center font-bold"
+                className="absolute -top-1 -right-1 w-5 h-5 bg-orange-600 rounded-full text-white text-[10px] flex items-center justify-center font-bold border-2 border-white dark:border-zinc-950"
               >
                 {notifications.length > 9 ? '9+' : notifications.length}
               </motion.span>
@@ -97,23 +101,28 @@ export function AdminTopbar({ onMenuToggle }: TopbarProps) {
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 top-12 w-80 glass-strong rounded-2xl p-4 shadow-2xl max-h-96 overflow-y-auto"
+                className="absolute right-0 top-12 w-80 bg-white dark:bg-zinc-900 rounded-[20px] p-4 shadow-2xl border border-black/5 dark:border-white/10 max-h-96 overflow-y-auto"
               >
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold">Notifications</h3>
+                <div className="flex items-center justify-between mb-4 pb-2 border-b border-black/5 dark:border-white/5">
+                  <h3 className="font-bold text-sm dark:text-white">Notifications</h3>
                   {notifications.length > 0 && (
                     <button
                       onClick={() => setNotifications([])}
-                      className="text-xs text-muted-foreground hover:text-foreground"
+                      className="text-[10px] font-bold uppercase tracking-wider text-orange-600 hover:text-orange-700"
                     >
                       Clear all
                     </button>
                   )}
                 </div>
                 {notifications.length === 0 ? (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    No notifications
-                  </p>
+                  <div className="text-center py-8">
+                    <div className="w-12 h-12 bg-zinc-50 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Bell size={20} className="text-zinc-300 dark:text-zinc-700" />
+                    </div>
+                    <p className="text-xs text-zinc-400">
+                      Everything's quiet right now
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-2">
                     {notifications.map((notif) => (
@@ -121,16 +130,16 @@ export function AdminTopbar({ onMenuToggle }: TopbarProps) {
                         key={notif.id}
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className={`p-3 rounded-xl text-sm ${
+                        className={`p-3 rounded-xl text-[13px] border ${
                           notif.type === 'order'
-                            ? 'bg-green-500/10 border border-green-500/20'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-100 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-400'
                             : notif.type === 'waiter'
-                            ? 'bg-yellow-500/10 border border-yellow-500/20'
-                            : 'bg-pink-500/10 border border-pink-500/20'
+                            ? 'bg-orange-50 dark:bg-orange-500/10 border-orange-100 dark:border-orange-500/20 text-orange-800 dark:text-orange-400'
+                            : 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-100 dark:border-indigo-500/20 text-indigo-800 dark:text-indigo-400'
                         }`}
                       >
-                        <p className="font-medium">{notif.message}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className="font-bold mb-0.5">{notif.message}</p>
+                        <p className="text-[10px] opacity-60">
                           {new Date(notif.timestamp).toLocaleTimeString()}
                         </p>
                       </motion.div>
