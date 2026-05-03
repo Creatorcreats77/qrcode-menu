@@ -1,5 +1,3 @@
-'use client';
-
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -15,14 +13,15 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '@/store/admin-store';
 import { useRouter } from 'next/navigation';
+import { useCartStore } from '@/store/cart-store';
 
 const navItems = [
-  { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { href: '/admin/tables', label: 'Tables', icon: Grid3X3 },
-  { href: '/admin/menu', label: 'Menu', icon: UtensilsCrossed },
-  { href: '/admin/best-sellers', label: 'Best Sellers', icon: Trophy },
-  { href: '/admin/settings', label: 'Settings', icon: Settings },
+  { href: '/admin/dashboard', icon: LayoutDashboard, labels: { en: 'Dashboard', tk: 'Dolandyryş', ru: 'Панель', tr: 'Panel' } },
+  { href: '/admin/orders', icon: ShoppingCart, labels: { en: 'Orders', tk: 'Sargytlar', ru: 'Заказы', tr: 'Siparisler' } },
+  { href: '/admin/tables', icon: Grid3X3, labels: { en: 'Tables', tk: 'Stollar', ru: 'Столы', tr: 'Masalar' } },
+  { href: '/admin/menu', icon: UtensilsCrossed, labels: { en: 'Menu', tk: 'Menýu', ru: 'Меню', tr: 'Menu' } },
+  { href: '/admin/best-sellers', icon: Trophy, labels: { en: 'Best Sellers', tk: 'Meşhur', ru: 'Хиты', tr: 'Cok Satanlar' } },
+  { href: '/admin/settings', icon: Settings, labels: { en: 'Settings', tk: 'Sazlamalar', ru: 'Настройки', tr: 'Ayarlar' } },
 ];
 
 interface SidebarProps {
@@ -33,11 +32,17 @@ interface SidebarProps {
 export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { logout, user } = useAdminStore();
+  const { language } = useCartStore();
   const router = useRouter();
 
   const handleLogout = () => {
     logout();
     router.push('/admin');
+  };
+
+  const labels = {
+    logout: { en: 'Logout', tk: 'Çykyş', ru: 'Выход', tr: 'Cikis' },
+    adminPanel: { en: 'Admin Panel', tk: 'Admin Paneli', ru: 'Админ Панель', tr: 'Admin Paneli' }
   };
 
   const sidebarContent = (
@@ -50,7 +55,9 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
           </div>
           <div>
             <h2 className="font-bold text-lg dark:text-white">QR Menu</h2>
-            <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest">Admin Panel</p>
+            <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest">
+              {labels.adminPanel[language as keyof typeof labels.adminPanel] || labels.adminPanel.en}
+            </p>
           </div>
         </div>
       </div>
@@ -59,6 +66,8 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
       <nav className="flex-1 p-4 space-y-1.5">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
+          const label = item.labels[language as keyof typeof item.labels] || item.labels.en;
+          
           return (
             <Link key={item.href} href={item.href} onClick={onClose}>
               <div className="relative group">
@@ -91,7 +100,7 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
                         : 'text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-white'
                     }`} 
                   />
-                  <span className="text-[13px] tracking-tight">{item.label}</span>
+                  <span className="text-[13px] tracking-tight">{label}</span>
                 </div>
               </div>
             </Link>
@@ -115,7 +124,7 @@ export function AdminSidebar({ isOpen, onClose }: SidebarProps) {
           className="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors w-full text-sm font-medium"
         >
           <LogOut size={18} />
-          <span>Logout</span>
+          <span>{labels.logout[language as keyof typeof labels.logout] || labels.logout.en}</span>
         </button>
       </div>
     </div>

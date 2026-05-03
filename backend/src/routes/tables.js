@@ -14,6 +14,43 @@ function generateTableCode() {
   return code;
 }
 
+// Lookup table by code or number
+router.get('/lookup/:param', async (req, res) => {
+  try {
+    const { param } = req.params;
+    let table;
+    
+    // Try lookup by tableCode first (8-char string)
+    table = await prisma.table.findUnique({
+      where: { tableCode: param },
+      include: {
+        orders: {
+          where: { status: { in: ['pending', 'preparing', 'ready'] } },
+          include: { items: { include: { product: true } } },
+        },
+      },
+    });
+
+    // If not found and it's a number, try lookup by number
+    if (!table && !isNaN(parseInt(param))) {
+      table = await prisma.table.findUnique({
+        where: { number: parseInt(param) },
+        include: {
+          orders: {
+            where: { status: { in: ['pending', 'preparing', 'ready'] } },
+            include: { items: { include: { product: true } } },
+          },
+        },
+      });
+    }
+
+    if (!table) return res.status(404).json({ error: 'Table not found' });
+    res.json(table);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to lookup table' });
+  }
+});
+
 // Get all tables (public for gift target selection)
 router.get('/', async (req, res) => {
   try {

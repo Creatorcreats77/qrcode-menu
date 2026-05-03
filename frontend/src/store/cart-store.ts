@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 export interface CartItem {
   productId: number;
@@ -11,11 +11,19 @@ export interface CartItem {
   giftFrom?: string;
   receiverTableId?: number;
   receiverTableNumber?: string | number;
+  // Combo support
+  isCombo?: boolean;
+  comboId?: number;
+  comboName?: Record<string, string>;
+  comboItems?: any[];
+  // Status tracking
+  status?: "active" | "ordered" | "locked"; // active: editable, ordered/locked: non-editable
+  fromBackend?: boolean; // true if synced from backend (other sessions), false/undefined if placed locally
 }
 
 function generateSessionId(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let result = '';
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let result = "";
   for (let i = 0; i < 8; i++) {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -33,11 +41,11 @@ function getOrCreateSessionId(tableNumber: string): string {
 
 // Scoped localStorage helpers — key includes tableId when available
 function getCartKey(tableId: number | null): string {
-  return tableId ? `qrmenu_cart_${tableId}` : 'qrmenu_cart';
+  return tableId ? `qrmenu_cart_${tableId}` : "qrmenu_cart";
 }
 
 function getLangKey(tableId: number | null): string {
-  return tableId ? `qrmenu_lang_${tableId}` : 'qrmenu_lang';
+  return tableId ? `qrmenu_lang_${tableId}` : "qrmenu_lang";
 }
 
 function saveCart(items: CartItem[], tableId: number | null) {
@@ -56,9 +64,9 @@ function loadCart(tableId: number | null): CartItem[] {
 
 function loadLanguage(tableId: number | null): string {
   try {
-    return localStorage.getItem(getLangKey(tableId)) || 'en';
+    return localStorage.getItem(getLangKey(tableId)) || "en";
   } catch {
-    return 'en';
+    return "en";
   }
 }
 
@@ -66,28 +74,35 @@ interface CartState {
   items: CartItem[];
   tableId: number | null;
   tableNumber: string | null;
+  tableCode: string | null;
   sessionId: string | null;
   language: string;
   _hydrated: boolean;
   hydrate: () => void;
-  addItem: (item: Omit<CartItem, 'quantity'>) => void;
+  addItem: (item: Omit<CartItem, "quantity" | "status">) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   updateItemNotes: (productId: number, notes: string) => void;
   clearCart: () => void;
+  lockItemsAfterOrder: () => void; // Lock items as "ordered" after placing order
+  clearLockedCart: () => void; // Clear cart with locked items (when admin closes bill)
+  setOrderedItemsFromBackend: (orderedItems: CartItem[]) => void; // Sync ordered items from backend
+  setTableData: (id: number, number: number, code: string) => void;
   setTableId: (id: number) => void;
   setTableSession: (tableNumber: string) => void;
   setLanguage: (lang: string) => void;
   getTotal: () => number;
   getItemCount: () => number;
+  getOrderedTotal: () => number; // Calculate total of only "ordered" items
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
   tableId: null,
   tableNumber: null,
+  tableCode: null,
   sessionId: null,
-  language: 'en',
+  language: "en",
   _hydrated: false,
 
   hydrate: () => {
@@ -103,20 +118,28 @@ export const useCartStore = create<CartState>((set, get) => ({
   addItem: (item) => {
     set((state) => {
       const existing = state.items.find(
-        (i) => i.productId === item.productId &&
-          !i.isGift && !item.isGift &&
-          i.notes === item.notes
+        (i) =>
+          i.productId === item.productId &&
+          !i.isGift &&
+          !item.isGift &&
+          !!i.isCombo === !!item.isCombo &&
+          i.notes === item.notes &&
+          i.status === "active", // Only merge if active
       );
 
       let newItems;
-      if (existing && !item.isGift) {
+      if (existing && !item.isGift && existing.status === "active") {
         newItems = state.items.map((i) =>
-          i.productId === item.productId && !i.isGift && i.notes === item.notes
+          i.productId === item.productId &&
+          !i.isGift &&
+          !!i.isCombo === !!item.isCombo &&
+          i.notes === item.notes &&
+          i.status === "active"
             ? { ...i, quantity: i.quantity + 1 }
-            : i
+            : i,
         );
       } else {
-        newItems = [...state.items, { ...item, quantity: 1 }];
+        newItems = [...state.items, { ...item, status: "active", quantity: 1 }];
       }
       saveCart(newItems, state.tableId);
       return { items: newItems };
@@ -125,7 +148,9 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   removeItem: (productId) => {
     set((state) => {
-      const newItems = state.items.filter((i) => i.productId !== productId);
+      const newItems = state.items.filter(
+        (i) => i.productId !== productId || i.status === "ordered",
+      );
       saveCart(newItems, state.tableId);
       return { items: newItems };
     });
@@ -135,10 +160,14 @@ export const useCartStore = create<CartState>((set, get) => ({
     set((state) => {
       let newItems;
       if (quantity <= 0) {
-        newItems = state.items.filter((i) => i.productId !== productId);
+        newItems = state.items.filter(
+          (i) => i.productId !== productId || i.status === "ordered",
+        );
       } else {
         newItems = state.items.map((i) =>
-          i.productId === productId ? { ...i, quantity } : i
+          i.productId === productId && i.status === "active"
+            ? { ...i, quantity }
+            : i,
         );
       }
       saveCart(newItems, state.tableId);
@@ -149,7 +178,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   updateItemNotes: (productId, notes) => {
     set((state) => {
       const newItems = state.items.map((i) =>
-        i.productId === productId ? { ...i, notes } : i
+        i.productId === productId ? { ...i, notes } : i,
       );
       saveCart(newItems, state.tableId);
       return { items: newItems };
@@ -162,8 +191,44 @@ export const useCartStore = create<CartState>((set, get) => ({
     set({ items: [] });
   },
 
+  lockItemsAfterOrder: () => {
+    set((state) => {
+      // Mark all active items as "ordered" (locked) after order placement
+      const newItems = state.items.map((i) =>
+        i.status === "active" ? { ...i, status: "ordered" } : i,
+      );
+      saveCart(newItems, state.tableId);
+      return { items: newItems };
+    });
+  },
+
+  clearLockedCart: () => {
+    // Called when admin closes bill - clears EVERYTHING (ordered and active items)
+    const { tableId } = get();
+    saveCart([], tableId);
+    set({ items: [] });
+  },
+
+  setOrderedItemsFromBackend: (orderedItems) => {
+    set((state) => {
+      // Keep active items and LOCAL ordered items (our session's combos etc)
+      // Only replace items that came from backend sync previously
+      const activeItems = state.items.filter((i) => i.status !== "ordered");
+      const localOrderedItems = state.items.filter(
+        (i) => i.status === "ordered" && !i.fromBackend
+      );
+      // Tag incoming backend items so we can distinguish them next time
+      const taggedBackendItems = orderedItems.map((i) => ({
+        ...i,
+        fromBackend: true,
+      }));
+      const newItems = [...activeItems, ...localOrderedItems, ...taggedBackendItems];
+      const { tableId } = get();
+      saveCart(newItems, tableId);
+      return { items: newItems };
+    });
+  },
   setTableId: (id) => {
-    // When tableId is set, re-load scoped cart and language
     const items = loadCart(id);
     const language = loadLanguage(id);
     set({ tableId: id, items, language, _hydrated: true });
@@ -174,17 +239,46 @@ export const useCartStore = create<CartState>((set, get) => ({
     set({ tableNumber, sessionId });
   },
 
+  setTableData: (id, number, code) => {
+    const items = loadCart(id);
+    const language = loadLanguage(id);
+    const sessionId = getOrCreateSessionId(number.toString());
+    set({ 
+      tableId: id, 
+      tableNumber: number.toString(), 
+      tableCode: code,
+      sessionId,
+      items, 
+      language, 
+      _hydrated: true 
+    });
+  },
+
   setLanguage: (lang) => {
     const { tableId } = get();
-    try { localStorage.setItem(getLangKey(tableId), lang); } catch {}
+    try {
+      localStorage.setItem(getLangKey(tableId), lang);
+    } catch {}
     set({ language: lang });
   },
 
   getTotal: () => {
-    return get().items.reduce((total, item) => total + item.price * item.quantity, 0);
+    return get().items.reduce(
+      (total, item) => total + item.price * item.quantity,
+      0,
+    );
   },
 
   getItemCount: () => {
-    return get().items.reduce((count, item) => count + item.quantity, 0);
+    return get()
+      .items.filter((i) => i.status !== "ordered")
+      .reduce((count, item) => count + item.quantity, 0);
+  },
+
+  getOrderedTotal: () => {
+    // Calculate total of only ordered items
+    return get()
+      .items.filter((item) => item.status === "ordered")
+      .reduce((total, item) => total + item.price * item.quantity, 0);
   },
 }));

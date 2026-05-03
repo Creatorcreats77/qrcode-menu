@@ -8,28 +8,29 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, getImageUrl } from '@/lib/api';
 import { formatCurrency, getLocalizedName } from '@/lib/utils';
+import { useCartStore } from '@/store/cart-store';
 
-interface BestSeller {
-  productId: number;
-  name: Record<string, string>;
-  image?: string;
-  category: Record<string, string>;
-  categoryId: number;
-  totalSold: number;
-  orderCount: number;
-  revenue: number;
-}
-
-interface Category {
-  id: number;
-  name: Record<string, string>;
-}
+const LABELS = {
+  bestSellers: { en: 'Best Sellers', tk: 'Meşhur harytlar', ru: 'Хиты продаж', tr: 'Cok Satanlar' },
+  subtitle: { en: 'Most popular items by quantity sold', tk: 'Satyş mukdary boýunça iň meşhur harytlar', ru: 'Самые популярные товары по количеству продаж', tr: 'Satilan miktara gore en popüler urunler' },
+  topProduct: { en: 'Top Product', tk: 'Iň köp satylan', ru: 'Лучший товар', tr: 'En Iyi Urun' },
+  totalQuantity: { en: 'Total Quantity', tk: 'Jemi mukdar', ru: 'Общее количество', tr: 'Toplam Miktar' },
+  totalRevenue: { en: 'Total Revenue', tk: 'Jemi girdeji', ru: 'Общая выручка', tr: 'Toplam Gelir' },
+  allCategories: { en: 'All Categories', tk: 'Ähli Kategoriýalar', ru: 'Все категории', tr: 'Tum Kategoriler' },
+  product: { en: 'Product', tk: 'Haryt', ru: 'Товар', tr: 'Urun' },
+  sold: { en: 'Sold', tk: 'Satyldy', ru: 'Продано', tr: 'Satilan' },
+  revenue: { en: 'Revenue', tk: 'Girdeji', ru: 'Выручка', tr: 'Gelir' },
+  rank: { en: 'Rank', tk: 'Dereje', ru: 'Ранг', tr: 'Sira' },
+};
 
 export default function BestSellersPage() {
   const [items, setItems] = useState<BestSeller[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const { language } = useCartStore();
+
+  const t = (key: keyof typeof LABELS) => LABELS[key][language as keyof (typeof LABELS)[typeof key]] || LABELS[key].en;
 
   const fetchBestSellers = async (categoryId?: number | null) => {
     try {
@@ -80,23 +81,23 @@ export default function BestSellersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Best Sellers</h1>
-        <p className="text-muted-foreground">Most popular items by quantity sold</p>
+        <h1 className="text-2xl font-bold dark:text-white">{t('bestSellers')}</h1>
+        <p className="text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <Card>
-            <CardContent>
+          <Card className="dark:bg-zinc-900 border-black/5 dark:border-white/10 shadow-sm overflow-hidden group">
+            <CardContent className="p-5">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center shadow-lg">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                   <Trophy size={22} className="text-white" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Top Product</p>
-                  <p className="text-lg font-bold">
-                    {items[0] ? getLocalizedName(items[0].name, 'en') : '-'}
+                  <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">{t('topProduct')}</p>
+                  <p className="text-lg font-bold dark:text-white truncate max-w-[150px]">
+                    {items[0] ? getLocalizedName(items[0].name, language) : '-'}
                   </p>
                 </div>
               </div>

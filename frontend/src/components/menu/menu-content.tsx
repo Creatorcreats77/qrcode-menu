@@ -251,17 +251,14 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   }, []);
 
   const handleAddComboToCart = (combo: Combo) => {
-    combo.items.forEach((item) => {
-      for (let i = 0; i < item.quantity; i++) {
-        addItem({
-          productId: item.product.id,
-          name: item.product.name,
-          price:
-            parseFloat(combo.price) /
-            combo.items.reduce((s, ci) => s + ci.quantity, 0),
-          image: item.product.image,
-        });
-      }
+    addItem({
+      productId: combo.id,
+      name: combo.name,
+      price: parseFloat(combo.price),
+      image: combo.image || "",
+      isCombo: true,
+      comboId: combo.id,
+      comboItems: combo.items,
     });
   };
 
@@ -313,8 +310,8 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950 pb-28">
       {/* Header */}
-      <header className="flex-shrink-0 px-4 pt-2 pb-2 sticky top-0 z-20 dark:bg-black bg-white border-b border-black/5 dark:border-white/10">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
+      <header className="flex-shrink-0 px-4 pt-2 pb-2 sticky top-0 z-30 dark:bg-black bg-white border-b border-black/5 dark:border-white/10">
+        <div className="6xl mx-auto flex items-center justify-between">
           {/* Left - Back + Table */}
           <div className="flex items-center gap-3">
             {onBack && (
@@ -400,7 +397,7 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
       </header>
 
       {/* Main Content Wrapper */}
-      <div className="max-w-5xl mx-auto w-full">
+      <div className="max-w-8xl mx-auto w-full">
         {/* Combo Section */}
         {combos.length > 0 && (
           <div className="px-4 pt-6">
@@ -566,7 +563,7 @@ export function MenuContent({ initialCategoryId, onBack }: MenuContentProps) {
 
         {/* Category Tabs */}
         <div className="sticky top-[56px] z-10 bg-white dark:bg-zinc-950 border-b border-black/5 dark:border-white/10 shadow-sm">
-          <div className="max-w-5xl mx-auto py-2">
+          <div className="max-w-8xl mx-auto py-2">
             <CategoryTabs
               categories={categories}
               activeCategory={activeCategory}

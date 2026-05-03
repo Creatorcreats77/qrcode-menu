@@ -7,27 +7,39 @@ import { useTheme } from '@/components/theme-provider';
 import { CategoryPage } from '@/components/menu/category-page';
 import { GiftNotification } from '@/components/gift/gift-notification';
 import { getSocket } from '@/lib/socket';
+import { useTableOrderSync } from '@/hooks/use-table-order-sync';
 
 function MenuPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { setTableId, setTableSession, tableId } = useCartStore();
+  const { setTableData, tableId, tableCode, tableNumber } = useCartStore();
   const { setTableId: setThemeTableId } = useTheme();
+
+  useTableOrderSync();
 
   useEffect(() => {
     const tableParam = searchParams.get('table');
     if (tableParam) {
-      const id = parseInt(tableParam);
-      setTableId(id);
-      setTableSession(tableParam);
-      setThemeTableId(tableParam);
-      const socket = getSocket();
-      socket.emit('join-table', id);
+      const lookupTable = async () => {
+        try {
+          const { api } = await import('@/lib/api');
+          const table = await api.get(`/tables/lookup/${tableParam}`);
+          if (table) {
+            setTableData(table.id, table.number, table.tableCode);
+            setThemeTableId(table.number.toString());
+            const socket = getSocket();
+            socket.emit('join-table', table.id);
+          }
+        } catch (error) {
+          console.error('Failed to lookup table:', error);
+        }
+      };
+      lookupTable();
     }
-  }, [searchParams, setTableId, setTableSession, setThemeTableId]);
+  }, [searchParams, setTableData, setThemeTableId]);
 
   const handleSelectCategory = (categoryId: number) => {
-    const tableParam = tableId || searchParams.get('table') || '';
+    const tableParam = tableCode || tableNumber || searchParams.get('table') || '';
     router.push(`/menu/category/${categoryId}?table=${tableParam}`);
   };
 

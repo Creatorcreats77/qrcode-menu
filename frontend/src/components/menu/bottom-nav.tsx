@@ -29,8 +29,9 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
 
   useEffect(() => setMounted(true), []);
 
-  const itemCount = mounted ? items.reduce((count, item) => count + item.quantity, 0) : 0;
-  const total = mounted ? items.reduce((total, item) => total + item.price * item.quantity, 0) : 0;
+  const activeItems = items.filter((i) => i.status !== "ordered");
+  const itemCount = mounted ? activeItems.reduce((count, item) => count + item.quantity, 0) : 0;
+  const total = mounted ? activeItems.reduce((total, item) => total + item.price * item.quantity, 0) : 0;
 
   // Use default English until mounted to prevent hydration mismatch
   // (Zustand store may retain language from previous client-side navigation)

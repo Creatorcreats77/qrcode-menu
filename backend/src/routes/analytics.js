@@ -157,12 +157,15 @@ router.get('/best-sellers', authenticateToken, async (req, res) => {
     const where = {
       order: { status: { not: 'cancelled' } },
     };
+    
+    // For combos, categoryId filter might not apply directly to the combo itself 
+    // but for now we filter products by categoryId if provided.
     if (categoryId) {
       where.product = { categoryId: parseInt(categoryId) };
     }
 
     const items = await prisma.orderItem.groupBy({
-      by: ['productId'],
+      by: ['productId', 'comboId'],
       where,
       _sum: { quantity: true },
       _count: { id: true },
@@ -170,28 +173,51 @@ router.get('/best-sellers', authenticateToken, async (req, res) => {
       take: 50,
     });
 
-    // Fetch product details
-    const productIds = items.map((i) => i.productId);
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds } },
-      include: { category: true },
-    });
+    // Fetch product and combo details
+    const productIds = items.filter(i => i.productId).map((i) => i.productId);
+    const comboIds = items.filter(i => i.comboId).map((i) => i.comboId);
+
+    const [products, combos] = await Promise.all([
+      prisma.product.findMany({
+        where: { id: { in: productIds } },
+        include: { category: true },
+      }),
+      prisma.combo.findMany({
+        where: { id: { in: comboIds } }
+      })
+    ]);
 
     const productMap = {};
     products.forEach((p) => { productMap[p.id] = p; });
+    const comboMap = {};
+    combos.forEach((c) => { comboMap[c.id] = c; });
 
     const result = items.map((item) => {
-      const product = productMap[item.productId];
-      return {
-        productId: item.productId,
-        name: product?.name || {},
-        image: product?.image,
-        category: product?.category?.name || {},
-        categoryId: product?.categoryId,
-        totalSold: item._sum.quantity,
-        orderCount: item._count.id,
-        revenue: product ? parseFloat(product.price) * item._sum.quantity : 0,
-      };
+      if (item.comboId) {
+        const combo = comboMap[item.comboId];
+        return {
+          comboId: item.comboId,
+          name: combo?.name || {},
+          image: combo?.image,
+          category: { en: 'Combo', tr: 'Kombo', ru: 'Комбо' },
+          categoryId: 0,
+          totalSold: item._sum.quantity,
+          orderCount: item._count.id,
+          revenue: combo ? parseFloat(combo.price) * item._sum.quantity : 0,
+        };
+      } else {
+        const product = productMap[item.productId];
+        return {
+          productId: item.productId,
+          name: product?.name || {},
+          image: product?.image,
+          category: product?.category?.name || {},
+          categoryId: product?.categoryId,
+          totalSold: item._sum.quantity,
+          orderCount: item._count.id,
+          revenue: product ? parseFloat(product.price) * item._sum.quantity : 0,
+        };
+      }
     });
 
     res.json(result);
@@ -216,7 +242,15 @@ router.get('/orders/history', authenticateToken, async (req, res) => {
 
     const orders = await prisma.order.findMany({
       where,
-      include: { table: true, items: { include: { product: true } } },
+      include: { 
+        table: true, 
+        items: { 
+          include: { 
+            product: true,
+            combo: true
+          } 
+        } 
+      },
       orderBy: { createdAt: 'desc' },
       skip: (parseInt(page) - 1) * parseInt(limit),
       take: parseInt(limit),

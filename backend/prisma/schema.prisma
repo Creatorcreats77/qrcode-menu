@@ -57,6 +57,7 @@ model Combo {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   items       ComboItem[]
+  orderItems  OrderItem[]
 }
 
 model ComboItem {
@@ -84,13 +85,15 @@ model Order {
 model OrderItem {
   id        Int     @id @default(autoincrement())
   orderId   Int
-  productId Int
+  productId Int?
+  comboId   Int?
   quantity  Int     @default(1)
   price     Decimal @db.Decimal(10, 2)
   notes     String?
   isGift    Boolean @default(false)
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id])
+  product   Product? @relation(fields: [productId], references: [id])
+  combo     Combo?   @relation(fields: [comboId], references: [id])
 }
 
 model Gift {

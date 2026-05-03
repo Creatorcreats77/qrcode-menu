@@ -176,8 +176,8 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950 pb-10">
       {/* Header */}
-      <header className="flex-shrink-0 px-4 pt-2 pb-2 sticky top-0 z-20 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto flex items-center justify-between">
+      <header className="flex-shrink-0 px-4 pt-2 pb-2 sticky top-0 z-30 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md">
+        <div className="max-w-8xl mx-auto flex items-center justify-between">
 
           {/* Left - Table Indicator */}
           {tableId ? (
@@ -314,7 +314,7 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
       </section>
 
       {/* Category Grid */}
-      <main className="flex-1 px-3 max-w-5xl mx-auto w-full relative z-10 -mt-10 md:-mt-14">
+      <main className="flex-1 px-3 max-w-8xl mx-auto w-full relative z-10 -mt-10 md:-mt-14">
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8 justify-center">
           {categories.map((category, index) => {
             const Icon = getCategoryIcon(category.name.en);
@@ -327,7 +327,7 @@ export function CategoryPage({ onSelectCategory }: CategoryPageProps) {
                 transition={{ delay: 0.3 + index * 0.05 }}
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onSelectCategory(category.id)}
-                className="relative flex flex-col bg-white dark:bg-zinc-900 rounded-[16px] overflow-hidden shadow-sm border border-[0.2px] group hover:shadow-md transition-all h-36 md:h-52"
+                className="relative flex flex-col bg-white dark:bg-zinc-900 rounded-[16px] overflow-hidden shadow-sm border border-[0.2px] group hover:shadow-md transition-all h-36 md:h-64 lg:72"
               >
                 {/* Image fills entire card */}
                 {category.image ? (

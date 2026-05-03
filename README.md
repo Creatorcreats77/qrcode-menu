@@ -335,3 +335,4 @@ NEXT_PUBLIC_SOCKET_URL=http://localhost:3001
 ## 📄 License
 
 MIT
+# qrcode-menu

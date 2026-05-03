@@ -1,7 +1,31 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
 
 const prisma = new PrismaClient();
+
+function getAllImages(dirPath, arrayOfFiles) {
+  try {
+    const files = fs.readdirSync(dirPath);
+
+    arrayOfFiles = arrayOfFiles || [];
+
+    files.forEach(function(file) {
+      if (fs.statSync(dirPath + "/" + file).isDirectory()) {
+        arrayOfFiles = getAllImages(dirPath + "/" + file, arrayOfFiles);
+      } else {
+        if (file.match(/\.(jpg|jpeg|png|webp|gif)$/i)) {
+          arrayOfFiles.push(path.join(dirPath, file));
+        }
+      }
+    });
+  } catch (e) {
+    console.warn("Could not read images directory:", e.message);
+  }
+
+  return arrayOfFiles || [];
+}
 
 async function main() {
   // Create admin
@@ -50,12 +74,21 @@ async function main() {
     { name: { en: 'Drinks', tr: 'İçecekler', tk: 'Içgiler', ru: 'Напитки' }, sortOrder: 7 },
   ];
 
+  const imagesPath = path.join(__dirname, '../../frontend/public/meal images');
+  const allImagesFull = getAllImages(imagesPath);
+  const allImages = allImagesFull.map(p => {
+    // Make relative to public directory
+    const frontendPublicPath = path.join(__dirname, '../../frontend/public');
+    return p.replace(frontendPublicPath, '').replace(/\\/g, '/');
+  });
+
   const createdCategories = [];
   for (const cat of categories) {
+    const randomImage = allImages.length > 0 ? allImages[Math.floor(Math.random() * allImages.length)] : null;
     const created = await prisma.category.upsert({
       where: { id: categories.indexOf(cat) + 1 },
-      update: { name: cat.name, sortOrder: cat.sortOrder },
-      create: { name: cat.name, sortOrder: cat.sortOrder },
+      update: { name: cat.name, sortOrder: cat.sortOrder, image: randomImage },
+      create: { name: cat.name, sortOrder: cat.sortOrder, image: randomImage },
     });
     createdCategories.push(created);
   }
@@ -94,10 +127,11 @@ async function main() {
   ];
 
   for (let i = 0; i < products.length; i++) {
+    const randomImage = allImages.length > 0 ? allImages[Math.floor(Math.random() * allImages.length)] : null;
     await prisma.product.upsert({
       where: { id: i + 1 },
-      update: products[i],
-      create: { ...products[i], sortOrder: i },
+      update: { ...products[i], image: randomImage },
+      create: { ...products[i], sortOrder: i, image: randomImage },
     });
   }
 

@@ -4,7 +4,12 @@ const BACKEND_HOST = typeof window !== 'undefined'
 
 const API_URL = `${BACKEND_HOST}/api`;
 
-export const getImageUrl = (path: string) => `${BACKEND_HOST}${path}`;
+export const getImageUrl = (path: string) => {
+  if (!path) return '';
+  if (path.startsWith('http')) return path;
+  if (path.startsWith('/meal images')) return path;
+  return `${BACKEND_HOST}${path}`;
+};
 
 class ApiClient {
   private baseUrl: string;
