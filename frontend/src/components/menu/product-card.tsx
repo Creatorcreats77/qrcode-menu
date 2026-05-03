@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Minus, X, Tag, Utensils, Coins } from 'lucide-react';
-import { useCartStore } from '@/store/cart-store';
-import { getLocalizedName, formatCurrency } from '@/lib/utils';
-import { getImageUrl } from '@/lib/api';
+import * as React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Minus, X, Tag, Utensils, Coins } from "lucide-react";
+import { useCartStore } from "@/store/cart-store";
+import { getLocalizedName, formatCurrency } from "@/lib/utils";
+import { getImageUrl } from "@/lib/api";
 
 interface Product {
   id: number;
@@ -22,7 +22,12 @@ interface ProductCardProps {
   categoryName?: Record<string, string>;
 }
 
-export function ProductCard({ product, language, index, categoryName }: ProductCardProps) {
+export function ProductCard({
+  product,
+  language,
+  index,
+  categoryName,
+}: ProductCardProps) {
   const { items, addItem, updateQuantity } = useCartStore();
   const [mounted, setMounted] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
@@ -33,20 +38,21 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
 
   React.useEffect(() => {
     if (expanded) {
-      const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.overflow = 'hidden';
+      const scrollBarWidth =
+        window.innerWidth - document.documentElement.clientWidth;
+      document.body.style.overflow = "hidden";
       document.body.style.paddingRight = `${scrollBarWidth}px`;
     } else {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
+      document.body.style.overflow = "";
+      document.body.style.paddingRight = "";
     }
     return () => {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
+      document.body.style.overflow = "";
+      document.body.style.paddingRight = "";
     };
   }, [expanded]);
 
-  const lang = mounted ? language : 'en';
+  const lang = mounted ? language : "en";
 
   const cartItem = items.find((i) => i.productId === product.id && !i.isGift);
   const qty = cartItem?.quantity || 0;
@@ -68,7 +74,9 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
     }
   };
 
-  const description = product.description ? getLocalizedName(product.description, lang) : '';
+  const description = product.description
+    ? getLocalizedName(product.description, lang)
+    : "";
 
   return (
     <>
@@ -125,7 +133,7 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
           </div>
 
           <div className="flex items-center justify-between mt-auto pt-1">
-            <span className="text-orange-600 dark:text-orange-400 font-bold text-sm">
+            <span className="text-orange-500 dark:text-orange-500 font-bold text-sm">
               {formatCurrency(parseFloat(product.price))}
             </span>
 
@@ -157,7 +165,9 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                   >
                     <Minus size={14} />
                   </motion.button>
-                  <span className="text-xs font-bold w-4 text-center dark:text-white">{qty}</span>
+                  <span className="text-xs font-bold w-4 text-center dark:text-white">
+                    {qty}
+                  </span>
                   <motion.button
                     whileTap={{ scale: 0.85 }}
                     onClick={handleAdd}
@@ -190,8 +200,9 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
               initial={{ opacity: 0, scale: 0.9, y: 40 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed inset-x-4 top-[6%] bottom-[10%] md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:top-1/2 md:-translate-y-1/2 md:max-w-4xl md:h-[min(800px,85vh)] md:w-full z-[101] bg-white dark:bg-zinc-900 rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-black/5 dark:border-white/10 overscroll-contain"
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="fixed inset-x-4 top-[6%] bottom-[10%] md:inset-x-12 lg:inset-x-64 z-[101] bg-white dark:bg-zinc-900 rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl flex flex-col border border-black/5 dark:border-white/10 overscroll-contain"
+              // className="fixed inset-x-4 top-[6%] bottom-[10%] md:inset-x-4 md:left-1/2 md:-translate-x-1/2 md:top-1/2 md:-translate-y-1/2 md:max-w-4xl md:h-[min(800px,85vh)] md:w-full z-[101] bg-white dark:bg-zinc-900 rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl flex flex-col md:flex-row border border-black/5 dark:border-white/10 overscroll-contain"
             >
               {/* Close */}
               <button
@@ -202,7 +213,7 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
               </button>
 
               {/* Large Image Section */}
-              <div className="relative w-full h-[40%] md:h-auto md:w-1/2 flex-shrink-0 bg-zinc-50 dark:bg-zinc-800">
+              <div className="relative w-full h-[50%] md:h-[70%] flex-shrink-0 bg-zinc-50 dark:bg-zinc-800">
                 {product.image ? (
                   <motion.img
                     initial={{ scale: 1.1 }}
@@ -221,20 +232,27 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
               </div>
 
               {/* Content Section */}
-              <div className="flex-1 px-6 pb-6 -mt-10 md:mt-0 relative z-10 flex flex-col bg-white dark:bg-zinc-900 rounded-t-[32px] md:rounded-t-none overflow-y-auto">
-                <div className="flex-1 pt-6">
+              <div className="flex-1 px-6 pb-6 -mt-10 md:mt-0 relative z-10 flex flex-col bg-white dark:bg-zinc-900 rounded-t-[32px] md:rounded-t-none overflow-hidden">
+                <div className="flex pt-6">
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 }}
+                    className="md:flex md:flex-row items-center justify-around w-full md:flex-wrap"
                   >
                     {categoryName && (
-                      <div className="flex items-center gap-2 mb-3">
+                      <div className="flex items-center gap-2 py-3">
                         <div className="w-6 h-6 rounded-full bg-orange-500/10 flex items-center justify-center">
                           <Tag size={12} className="text-orange-500" />
                         </div>
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
-                          {lang === 'tk' ? 'Kategoriýa:' : lang === 'ru' ? 'Категория:' : lang === 'tr' ? 'Kategori:' : 'Category:'}
+                          {lang === "tk"
+                            ? "Kategoriýa:"
+                            : lang === "ru"
+                              ? "Категория:"
+                              : lang === "tr"
+                                ? "Kategori:"
+                                : "Category:"}
                         </span>
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-500">
                           {getLocalizedName(categoryName, lang)}
@@ -242,13 +260,22 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                       </div>
                     )}
 
-                    <div className="flex items-start gap-3 mb-2">
+                    <div className="flex items-center gap-3 py-3">
                       <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-white/5 flex items-center justify-center shrink-0">
-                        <Utensils size={20} className="text-zinc-500 dark:text-zinc-400" />
+                        <Utensils
+                          size={20}
+                          className="text-zinc-500 dark:text-zinc-400"
+                        />
                       </div>
                       <div className="flex flex-col">
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
-                          {lang === 'tk' ? 'Ady:' : lang === 'ru' ? 'Название:' : lang === 'tr' ? 'İsim:' : 'Name:'}
+                          {lang === "tk"
+                            ? "Ady:"
+                            : lang === "ru"
+                              ? "Название:"
+                              : lang === "tr"
+                                ? "İsim:"
+                                : "Name:"}
                         </span>
                         <h2 className="text-2xl md:text-3xl font-bold dark:text-white leading-tight">
                           {getLocalizedName(product.name, lang)}
@@ -256,11 +283,20 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 bg-orange-50 dark:bg-orange-500/10 w-fit px-4 py-2 rounded-2xl">
-                      <Coins size={18} className="text-orange-600 dark:text-orange-400" />
+                    <div className="flex items-center gap-3 bg-orange-50 dark:bg-orange-500/10 px-4 py-2 rounded-2xl">
+                      <Coins
+                        size={18}
+                        className="text-orange-600 dark:text-orange-400"
+                      />
                       <div className="flex flex-col">
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600/60 dark:text-orange-400/60">
-                          {lang === 'tk' ? 'Bahasy:' : lang === 'ru' ? 'Цена:' : lang === 'tr' ? 'Fiyat:' : 'Price:'}
+                          {lang === "tk"
+                            ? "Bahasy:"
+                            : lang === "ru"
+                              ? "Цена:"
+                              : lang === "tr"
+                                ? "Fiyat:"
+                                : "Price:"}
                         </span>
                         <span className="text-xl font-bold text-orange-600 dark:text-orange-400">
                           {formatCurrency(parseFloat(product.price))}
@@ -268,21 +304,6 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                       </div>
                     </div>
                   </motion.div>
-
-                  {/* Description */}
-                  {description && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.2 }}
-                      className="mb-6"
-                    >
-                      <h4 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-2">Description</h4>
-                      <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                        {description}
-                      </p>
-                    </motion.div>
-                  )}
                 </div>
 
                 {/* Bottom Bar Controls */}
@@ -292,23 +313,30 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                   transition={{ delay: 0.3 }}
                   className="mt-6 pt-6 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-4"
                 >
-
                   {qty === 0 ? (
                     <button
                       onClick={() => handleAdd()}
-                      className="flex-1 py-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-lg shadow-orange-600/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+                      className="flex-1 py-4 text-sm rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-lg shadow-orange-600/20 active:scale-95 transition-all flex items-center justify-center gap-2"
                     >
                       <Plus size={18} />
-                      {lang === 'tk' ? 'Goş' :
-                        lang === 'ru' ? 'Добавить' :
-                          lang === 'tr' ? 'Ekle' : 'Add to Cart'}
+                      {lang === "tk"
+                        ? "Goş"
+                        : lang === "ru"
+                          ? "Добавить"
+                          : lang === "tr"
+                            ? "Ekle"
+                            : "Add to Cart"}
                     </button>
                   ) : (
-                    <div className="flex-1 text-right">
+                    <div className="flex-1 text-left">
                       <p className="text-xs text-zinc-400 mb-0.5">
-                        {lang === 'tk' ? 'Jemi bahasy' :
-                          lang === 'ru' ? 'Итоговая сумма' :
-                            lang === 'tr' ? 'Toplam tutar' : 'Total Price'}
+                        {lang === "tk"
+                          ? "Jemi bahasy"
+                          : lang === "ru"
+                            ? "Итоговая сумма"
+                            : lang === "tr"
+                              ? "Toplam tutar"
+                              : "Total Price"}
                       </p>
                       <p className="text-2xl font-bold text-zinc-900 dark:text-white">
                         {formatCurrency(parseFloat(product.price) * qty)}
@@ -320,14 +348,17 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                     <button
                       onClick={handleDecrease}
                       disabled={qty === 0}
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${qty === 0
-                        ? 'text-zinc-300 dark:text-zinc-700 cursor-not-allowed'
-                        : 'hover:bg-white dark:hover:bg-white/10 active:scale-90 text-red-500 shadow-sm'
-                        }`}
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
+                        qty === 0
+                          ? "text-zinc-300 dark:text-zinc-700 cursor-not-allowed"
+                          : "hover:bg-white dark:hover:bg-white/10 active:scale-90 text-red-500 shadow-sm"
+                      }`}
                     >
                       <Minus size={20} />
                     </button>
-                    <span className="text-xl font-bold w-8 text-center dark:text-white">{qty}</span>
+                    <span className="text-xl font-bold w-8 text-center dark:text-white">
+                      {qty}
+                    </span>
                     <button
                       onClick={() => handleAdd()}
                       className="w-11 h-11 rounded-xl flex items-center justify-center bg-white dark:bg-white/10 shadow-sm active:scale-90 transition-all text-orange-500"
@@ -337,7 +368,6 @@ export function ProductCard({ product, language, index, categoryName }: ProductC
                   </div>
 
                   {/* Add/Total Button */}
-
                 </motion.div>
               </div>
             </motion.div>

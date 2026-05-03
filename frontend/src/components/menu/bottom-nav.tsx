@@ -100,7 +100,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                 className="flex flex-col items-center gap-0.5 py-2 rounded-xl hover:bg-white/5 active:scale-95 transition-all"
               >
                 <Gift size={20} className="text-orange-500" />
-                <span className="text-[10px] text-muted-foreground font-medium">
+                <span className="text-[10px] text-orange-300 font-medium">
                   {giftLabel}
                 </span>
               </button>
@@ -115,7 +115,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                       ? 'bg-red-500 shadow-red-500/40'
                       : waiterState === 'called'
                       ? 'bg-green-500 shadow-green-500/40'
-                      : 'gradient-primary'
+                      : 'bg-orange-500'
                   }`}
                   style={waiterState === 'idle' ? { boxShadow: '0 10px 15px -3px color-mix(in srgb, var(--accent-color, #f1995bff) 30%, transparent)' } : undefined}
                 >
@@ -205,7 +205,7 @@ export function BottomNav({ onCartOpen, onHome, showHome = true }: BottomNavProp
                     )}
                   </AnimatePresence>
                 </div>
-                <span className={`text-[10px] font-medium ${itemCount > 0 ? '' : 'text-muted-foreground'}`} style={itemCount > 0 ? { color: 'var(--accent-color, #f1995bff)' } : undefined}>
+                <span className={`text-[10px] font-medium ${itemCount > 0 ? '' : 'text-muted-foreground'}`} style={itemCount > 0 ? { color: 'var(--accent-color, #fdba74)' } : undefined}>
                   {cartLabel}
                 </span>
               </button>
