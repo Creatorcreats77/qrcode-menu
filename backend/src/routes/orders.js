@@ -105,20 +105,21 @@ router.post(
   },
 );
 
-// Get orders for a table (public)
+// Get orders for a table (public) — in-flight orders only (customer view)
 router.get("/table/:tableId", async (req, res) => {
   try {
     const orders = await prisma.order.findMany({
       where: {
         tableId: parseInt(req.params.tableId),
+        billClosedAt: null,
         status: { notIn: ["cancelled", "delivered"] },
       },
       include: {
-        items: { 
-          include: { 
+        items: {
+          include: {
             product: true,
             combo: true
-          } 
+          }
         },
       },
       orderBy: { createdAt: "desc" },
@@ -129,22 +130,34 @@ router.get("/table/:tableId", async (req, res) => {
   }
 });
 
-// Get all orders (admin)
+// Get all orders (admin) — supports date range, status, and table filtering
 router.get("/", authenticateToken, async (req, res) => {
   try {
-    const { status, tableId, page = 1, limit = 50 } = req.query;
+    const { status, tableId, from, to, page = 1, limit = 50 } = req.query;
     const where = {};
     if (status) where.status = status;
     if (tableId) where.tableId = parseInt(tableId);
 
+    if (from || to) {
+      where.createdAt = {};
+      if (from) {
+        const fromDate = new Date(from);
+        if (!isNaN(fromDate.getTime())) where.createdAt.gte = fromDate;
+      }
+      if (to) {
+        const toDate = new Date(to);
+        if (!isNaN(toDate.getTime())) where.createdAt.lte = toDate;
+      }
+    }
+
     const orders = await prisma.order.findMany({
       where,
       include: {
-        items: { 
-          include: { 
+        items: {
+          include: {
             product: true,
             combo: true
-          } 
+          }
         },
         table: true,
       },
@@ -154,8 +167,33 @@ router.get("/", authenticateToken, async (req, res) => {
     });
 
     const total = await prisma.order.count({ where });
-    res.json({ orders, total, page: parseInt(page), limit: parseInt(limit) });
+
+    // Aggregate stats for the filtered window
+    const stats = await prisma.order.aggregate({
+      where,
+      _sum: { total: true },
+      _count: { _all: true },
+    });
+    const deliveredAggregate = await prisma.order.aggregate({
+      where: { ...where, status: "delivered" },
+      _sum: { total: true },
+      _count: { _all: true },
+    });
+
+    res.json({
+      orders,
+      total,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      stats: {
+        totalOrders: stats._count._all || 0,
+        totalRevenue: stats._sum.total ? Number(stats._sum.total) : 0,
+        deliveredOrders: deliveredAggregate._count._all || 0,
+        deliveredRevenue: deliveredAggregate._sum.total ? Number(deliveredAggregate._sum.total) : 0,
+      },
+    });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Failed to fetch orders" });
   }
 });
@@ -189,30 +227,43 @@ router.put("/:id/status", authenticateToken, async (req, res) => {
   }
 });
 
-// Close bill - mark all orders for a table as completed (admin)
+// Close bill - archive current session's orders for a table (admin).
+// Kept for backward-compat; same behavior as POST /api/tables/:id/close-bill.
 router.post(
   "/table/:tableId/close-bill",
   authenticateToken,
   async (req, res) => {
     try {
-      const { tableId } = req.params;
+      const tableId = parseInt(req.params.tableId);
+      const closedAt = new Date();
 
-      // Update all non-delivered orders to delivered
       await prisma.order.updateMany({
         where: {
-          tableId: parseInt(tableId),
-          status: { not: "delivered" },
+          tableId,
+          billClosedAt: null,
+          status: { in: ["pending", "preparing", "ready"] },
         },
         data: { status: "delivered" },
       });
 
-      // Emit event to clear cart on customer side
+      await prisma.order.updateMany({
+        where: { tableId, billClosedAt: null },
+        data: { billClosedAt: closedAt },
+      });
+
+      await prisma.table.update({
+        where: { id: tableId },
+        data: { status: "available" },
+      });
+
       const io = req.app.get("io");
       io.to(`table-${tableId}`).emit("bill-closed");
-      io.to("admin").emit("bill-closed", { tableId: parseInt(tableId) });
+      io.to("admin").emit("bill-closed", { tableId });
+      io.to("admin").emit("table-updated", { id: tableId, status: "available" });
 
-      res.json({ success: true, message: "Bill closed successfully" });
+      res.json({ success: true, message: "Bill closed successfully", closedAt });
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: "Failed to close bill" });
     }
   },

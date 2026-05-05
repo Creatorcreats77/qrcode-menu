@@ -1,12 +1,13 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { getLocalizedName } from '@/lib/utils';
+import { getImageUrl } from '@/lib/api';
 
 interface Category {
   id: number;
   name: Record<string, string>;
+  icon?: string | null;
 }
 
 interface CategoryTabsProps {
@@ -16,14 +17,23 @@ interface CategoryTabsProps {
   language: string;
 }
 
-const categoryIcons: Record<string, string> = {
+// Legacy fallback for categories created before the per-category icon field
+// existed. Once admins set their own icon via the menu admin page, that takes
+// precedence and this map is unused.
+const LEGACY_NAME_ICONS: Record<string, string> = {
   'Hot Drinks': '/category icon/hot drink.png',
   'Burgers': '/category icon/hamburger.png',
   'Pizza': '/category icon/pizza.png',
   'Salads': '/category icon/salads.png',
   'Desserts': '/category icon/cappucino.png',
-  'Drinks': '/category icon/cappucino.png', // Fallback or reuse
+  'Drinks': '/category icon/cappucino.png',
 };
+
+function resolveIcon(icon: string | null | undefined): string {
+  // getImageUrl knows how to keep /category icon/ paths relative and route
+  // server-uploaded icons through the backend host.
+  return icon ? getImageUrl(icon) : '';
+}
 
 export function CategoryTabs({ categories, activeCategory, onSelect, language }: CategoryTabsProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -45,7 +55,7 @@ export function CategoryTabs({ categories, activeCategory, onSelect, language }:
       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
     >
       {categories.map((category) => {
-        const iconPath = categoryIcons[category.name.en];
+        const iconPath = resolveIcon(category.icon) || LEGACY_NAME_ICONS[category.name.en] || '';
         const isActive = category.id === activeCategory;
 
         return (
@@ -59,8 +69,6 @@ export function CategoryTabs({ categories, activeCategory, onSelect, language }:
                 : 'bg-orange-100 dark:bg-orange-500/15 text-orange-400'
               }`}
           >
-            {/* Animated background - REMOVED, bg is on button itself now */}
-
             {/* Icon white circle */}
             <div className="relative z-10 w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center flex-shrink-0 overflow-hidden">
               {iconPath ? (

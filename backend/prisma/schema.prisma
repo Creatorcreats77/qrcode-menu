@@ -24,6 +24,7 @@ model Category {
   id        Int       @id @default(autoincrement())
   name      Json      // { en: "Drinks", tr: "İçecekler", ar: "مشروبات" }
   image     String?
+  icon      String?   // Small pill icon shown on the customer category tabs
   sortOrder Int       @default(0)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -70,16 +71,19 @@ model ComboItem {
 }
 
 model Order {
-  id        Int         @id @default(autoincrement())
-  tableId   Int
-  table     Table       @relation(fields: [tableId], references: [id])
-  status    String      @default("pending") // pending, preparing, ready, delivered, cancelled
-  total     Decimal     @db.Decimal(10, 2)
-  notes     String?
-  sessionId String?     // Random 8-char session identifier for the customer
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  items     OrderItem[]
+  id           Int         @id @default(autoincrement())
+  tableId      Int
+  table        Table       @relation(fields: [tableId], references: [id])
+  status       String      @default("pending") // pending, preparing, ready, delivered, cancelled
+  total        Decimal     @db.Decimal(10, 2)
+  notes        String?
+  sessionId    String?     // Random 8-char session identifier for the customer
+  billClosedAt DateTime?   // Set when the bill is closed; orders with NULL belong to the current customer session
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[]
+
+  @@index([tableId, billClosedAt])
 }
 
 model OrderItem {
