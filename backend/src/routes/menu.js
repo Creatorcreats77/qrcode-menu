@@ -63,9 +63,9 @@ router.post('/categories', authenticateToken, [
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   try {
-    const { name, image, sortOrder } = req.body;
+    const { name, image, icon, sortOrder } = req.body;
     const category = await prisma.category.create({
-      data: { name, image, sortOrder: sortOrder || 0 },
+      data: { name, image, icon, sortOrder: sortOrder || 0 },
     });
     res.status(201).json(category);
   } catch (error) {
@@ -76,10 +76,16 @@ router.post('/categories', authenticateToken, [
 // ADMIN: Update category
 router.put('/categories/:id', authenticateToken, async (req, res) => {
   try {
-    const { name, image, sortOrder } = req.body;
+    const { name, image, icon, sortOrder } = req.body;
+    const data = {};
+    if (name !== undefined) data.name = name;
+    if (image !== undefined) data.image = image;
+    if (icon !== undefined) data.icon = icon;
+    if (sortOrder !== undefined) data.sortOrder = sortOrder;
+
     const category = await prisma.category.update({
       where: { id: parseInt(req.params.id) },
-      data: { name, image, sortOrder },
+      data,
     });
     res.json(category);
   } catch (error) {

@@ -7,7 +7,9 @@ const API_URL = `${BACKEND_HOST}/api`;
 export const getImageUrl = (path: string) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
+  // Frontend public assets — keep relative so Next.js serves them directly.
   if (path.startsWith('/meal images')) return path;
+  if (path.startsWith('/category icon/')) return path;
   return `${BACKEND_HOST}${path}`;
 };
 

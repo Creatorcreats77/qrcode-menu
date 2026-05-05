@@ -25,8 +25,9 @@ router.get('/lookup/:param', async (req, res) => {
       where: { tableCode: param },
       include: {
         orders: {
-          where: { status: { in: ['pending', 'preparing', 'ready'] } },
-          include: { items: { include: { product: true } } },
+          where: { billClosedAt: null },
+          include: { items: { include: { product: true, combo: true } } },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
@@ -37,8 +38,9 @@ router.get('/lookup/:param', async (req, res) => {
         where: { number: parseInt(param) },
         include: {
           orders: {
-            where: { status: { in: ['pending', 'preparing', 'ready'] } },
-            include: { items: { include: { product: true } } },
+            where: { billClosedAt: null, status: { not: 'cancelled' } },
+            include: { items: { include: { product: true, combo: true } } },
+            orderBy: { createdAt: 'asc' },
           },
         },
       });
@@ -58,8 +60,9 @@ router.get('/', async (req, res) => {
       orderBy: { number: 'asc' },
       include: {
         orders: {
-          where: { status: { in: ['pending', 'preparing', 'ready'] } },
-          include: { items: { include: { product: true } } },
+          where: { billClosedAt: null },
+          include: { items: { include: { product: true, combo: true } } },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
@@ -76,8 +79,9 @@ router.get('/:id', async (req, res) => {
       where: { id: parseInt(req.params.id) },
       include: {
         orders: {
-          where: { status: { in: ['pending', 'preparing', 'ready'] } },
-          include: { items: { include: { product: true } } },
+          where: { billClosedAt: null },
+          include: { items: { include: { product: true, combo: true } } },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
@@ -88,14 +92,14 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Get full order history for a table (admin)
+// Get full order history for a table (admin) — includes combo items + billClosedAt
 router.get('/:id/history', authenticateToken, async (req, res) => {
   try {
     const tableId = parseInt(req.params.id);
     const orders = await prisma.order.findMany({
       where: { tableId },
       include: {
-        items: { include: { product: true } },
+        items: { include: { product: true, combo: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -105,28 +109,49 @@ router.get('/:id/history', authenticateToken, async (req, res) => {
   }
 });
 
-// Close table bill (admin) - mark all active orders as delivered, reset table
+// Close table bill (admin) - archive current session's orders and reset the table
 router.post('/:id/close-bill', authenticateToken, async (req, res) => {
   try {
     const tableId = parseInt(req.params.id);
+    const closedAt = new Date();
 
-    // Mark all active orders as delivered
+    // Compute totals for the receipt before mutating
+    const sessionOrders = await prisma.order.findMany({
+      where: { tableId, billClosedAt: null },
+      include: { items: { include: { product: true, combo: true } } },
+    });
+    const sessionTotal = sessionOrders.reduce(
+      (sum, o) => sum + Number(o.total),
+      0,
+    );
+
+    // 1) Mark any still-pending orders as delivered (the bill is being settled)
     await prisma.order.updateMany({
       where: {
         tableId,
+        billClosedAt: null,
         status: { in: ['pending', 'preparing', 'ready'] },
       },
       data: { status: 'delivered' },
     });
 
-    // Reset table status
+    // 2) Stamp every current-session order with the closure timestamp.
+    //    These orders disappear from the active view and are tied together
+    //    in history as one bill.
+    await prisma.order.updateMany({
+      where: { tableId, billClosedAt: null },
+      data: { billClosedAt: closedAt },
+    });
+
+    // 3) Reset the table — ready for the next group of customers
     const table = await prisma.table.update({
       where: { id: tableId },
       data: { status: 'available' },
       include: {
         orders: {
-          where: { status: { in: ['pending', 'preparing', 'ready'] } },
-          include: { items: { include: { product: true } } },
+          where: { billClosedAt: null },
+          include: { items: { include: { product: true, combo: true } } },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
@@ -136,8 +161,17 @@ router.post('/:id/close-bill', authenticateToken, async (req, res) => {
     io.to('admin').emit('table-updated', table);
     io.to(`table-${tableId}`).emit('bill-closed', { tableId });
 
-    res.json({ message: 'Bill closed', table });
+    res.json({
+      message: 'Bill closed',
+      table,
+      bill: {
+        closedAt,
+        ordersCount: sessionOrders.length,
+        total: sessionTotal,
+      },
+    });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'Failed to close bill' });
   }
 });

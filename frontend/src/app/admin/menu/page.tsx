@@ -34,8 +34,38 @@ interface Category {
   id: number;
   name: Record<string, string>;
   image?: string;
+  icon?: string;
   products: Product[];
 }
+
+// Preset icons living under /public/category icon/. The pill on the customer
+// menu shows whichever icon the admin picks here; admins can also upload their
+// own (any image goes through the same /upload endpoint as product images).
+const PRESET_CATEGORY_ICONS = [
+  '/category icon/hot drink.png',
+  '/category icon/coffee.png',
+  '/category icon/cappucino.png',
+  '/category icon/tea-with-leamon.png',
+  '/category icon/cola.png',
+  '/category icon/bottle-drink.png',
+  '/category icon/bottle.png',
+  '/category icon/mohito.png',
+  '/category icon/hamburger.png',
+  '/category icon/pizza.png',
+  '/category icon/pizza-piece.png',
+  '/category icon/sandwich.png',
+  '/category icon/chicken.png',
+  '/category icon/ham.png',
+  '/category icon/fish.png',
+  '/category icon/sushi.png',
+  '/category icon/fries.png',
+  '/category icon/soup.png',
+  '/category icon/salads.png',
+  '/category icon/cake.png',
+  '/category icon/dessert.png',
+  '/category icon/ice-cream.png',
+  '/category icon/macaron.png',
+];
 
 interface Product {
   id: number;
@@ -88,7 +118,9 @@ export default function MenuManagementPage() {
     ru: "",
   });
   const [catImage, setCatImage] = useState("");
+  const [catIcon, setCatIcon] = useState<string>("");
   const [catUploading, setCatUploading] = useState(false);
+  const [catIconUploading, setCatIconUploading] = useState(false);
   const [editingCategoryId, setEditingCategoryId] = useState<number | null>(
     null,
   );
@@ -213,6 +245,23 @@ export default function MenuManagementPage() {
     }
   };
 
+  const handleCatIconUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCatIconUploading(true);
+    try {
+      const data = await api.upload<{ url: string }>("/upload", file);
+      setCatIcon(data.url);
+      toast.success("Icon uploaded");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to upload icon");
+    } finally {
+      setCatIconUploading(false);
+    }
+  };
+
   const handleSaveCategory = async () => {
     if (!catNames.en) return;
     const name = {
@@ -226,14 +275,22 @@ export default function MenuManagementPage() {
       if (editingCategoryId) {
         await api.put(
           `/menu/categories/${editingCategoryId}`,
-          { name, image: catImage || undefined },
+          {
+            name,
+            image: catImage || null,
+            icon: catIcon || null,
+          },
           true,
         );
         toast.success("Category updated");
       } else {
         await api.post(
           "/menu/categories",
-          { name, image: catImage || undefined },
+          {
+            name,
+            image: catImage || undefined,
+            icon: catIcon || undefined,
+          },
           true,
         );
         toast.success("Category created");
@@ -264,6 +321,7 @@ export default function MenuManagementPage() {
       ru: cat.name.ru || "",
     });
     setCatImage(cat.image || "");
+    setCatIcon(cat.icon || "");
     setEditingCategoryId(cat.id);
     setActiveLangTab("en");
     setShowCategoryModal(true);
@@ -272,6 +330,7 @@ export default function MenuManagementPage() {
   const resetCategoryForm = () => {
     setCatNames({ en: "", tr: "", tk: "", ru: "" });
     setCatImage("");
+    setCatIcon("");
     setEditingCategoryId(null);
     setActiveLangTab("en");
     setShowCategoryModal(false);
@@ -1399,6 +1458,107 @@ export default function MenuManagementPage() {
                 />
               </label>
             )}
+          </div>
+
+          {/* Category Pill Icon — small icon next to the name on the customer menu */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-1">
+              <label className="text-[10px] font-black uppercase tracking-[0.1em] text-zinc-400">
+                Pill Icon
+              </label>
+              {catIcon && (
+                <button
+                  type="button"
+                  onClick={() => setCatIcon("")}
+                  className="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-600 transition-colors flex items-center gap-1"
+                >
+                  <X size={11} /> Clear
+                </button>
+              )}
+            </div>
+
+            {/* Live preview of the customer-side pill */}
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-black/20 border border-black/5 dark:border-white/5">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+                Preview:
+              </span>
+              <div className="relative flex items-center gap-2 pr-5 pl-1.5 py-1.5 rounded-full bg-orange-500 text-white text-sm font-bold shadow-md shadow-orange-500/30">
+                <div className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center flex-shrink-0 overflow-hidden">
+                  {catIcon ? (
+                    <img src={getImageUrl(catIcon)} alt="" className="w-5 h-5 object-contain" />
+                  ) : (
+                    <span className="text-base">🍽️</span>
+                  )}
+                </div>
+                <span>{catNames.en || "Category"}</span>
+              </div>
+            </div>
+
+            {/* Preset grid */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2 px-1">
+                Pick a preset
+              </p>
+              <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 p-3 rounded-2xl bg-zinc-50 dark:bg-black/20 border border-black/5 dark:border-white/5">
+                {PRESET_CATEGORY_ICONS.map((path) => {
+                  const isSelected = catIcon === path;
+                  return (
+                    <button
+                      key={path}
+                      type="button"
+                      onClick={() => setCatIcon(path)}
+                      className={`relative aspect-square rounded-xl flex items-center justify-center transition-all ${
+                        isSelected
+                          ? "bg-orange-500 ring-2 ring-orange-500 ring-offset-2 ring-offset-zinc-50 dark:ring-offset-zinc-900 shadow-lg shadow-orange-500/30"
+                          : "bg-white dark:bg-white/5 hover:bg-orange-50 dark:hover:bg-orange-500/10 hover:scale-105"
+                      }`}
+                    >
+                      <img
+                        src={path}
+                        alt=""
+                        className="w-6 h-6 sm:w-7 sm:h-7 object-contain"
+                      />
+                      {isSelected && (
+                        <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow-md">
+                          <Check size={10} className="text-white" strokeWidth={3} />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Custom upload */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2 px-1">
+                Or upload your own
+              </p>
+              <label className="flex items-center gap-3 p-3 rounded-2xl border-2 border-dashed border-black/10 dark:border-white/10 hover:border-orange-500/40 hover:bg-orange-500/5 cursor-pointer transition-all group">
+                <div className="w-10 h-10 rounded-xl bg-white dark:bg-white/5 flex items-center justify-center text-zinc-400 group-hover:text-orange-500 transition-colors flex-shrink-0">
+                  {catIconUploading ? (
+                    <div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <ImagePlus size={18} />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-zinc-600 dark:text-zinc-200">
+                    {catIconUploading ? "Uploading..." : "Upload custom icon"}
+                  </p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5">
+                    PNG / SVG with transparent background works best
+                  </p>
+                </div>
+                <input
+                  type="file"
+                  accept="image/png,image/svg+xml,image/jpeg,image/webp"
+                  onChange={handleCatIconUpload}
+                  className="hidden"
+                  disabled={catIconUploading}
+                />
+              </label>
+            </div>
           </div>
 
           <div className="pt-4">

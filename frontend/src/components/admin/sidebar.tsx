@@ -5,7 +5,7 @@ import {
   LayoutDashboard,
   UtensilsCrossed,
   Grid3X3,
-  ShoppingCart,
+  History as HistoryIcon,
   Settings,
   Trophy,
   X,
@@ -17,8 +17,8 @@ import { useCartStore } from '@/store/cart-store';
 
 const navItems = [
   { href: '/admin/dashboard', icon: LayoutDashboard, labels: { en: 'Dashboard', tk: 'Dolandyryş', ru: 'Панель', tr: 'Panel' } },
-  { href: '/admin/orders', icon: ShoppingCart, labels: { en: 'Orders', tk: 'Sargytlar', ru: 'Заказы', tr: 'Siparisler' } },
   { href: '/admin/tables', icon: Grid3X3, labels: { en: 'Tables', tk: 'Stollar', ru: 'Столы', tr: 'Masalar' } },
+  { href: '/admin/history', icon: HistoryIcon, labels: { en: 'History', tk: 'Taryh', ru: 'История', tr: 'Gecmis' } },
   { href: '/admin/menu', icon: UtensilsCrossed, labels: { en: 'Menu', tk: 'Menýu', ru: 'Меню', tr: 'Menu' } },
   { href: '/admin/best-sellers', icon: Trophy, labels: { en: 'Best Sellers', tk: 'Meşhur', ru: 'Хиты', tr: 'Cok Satanlar' } },
   { href: '/admin/settings', icon: Settings, labels: { en: 'Settings', tk: 'Sazlamalar', ru: 'Настройки', tr: 'Ayarlar' } },

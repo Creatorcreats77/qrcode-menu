@@ -163,6 +163,26 @@ router.put('/change-email', [
   }
 });
 
+// Master gate verification (separate credential layer for protected admin area)
+router.post('/master-verify', [
+  body('login').isString().isLength({ min: 1 }),
+  body('password').isString().isLength({ min: 1 }),
+], (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const expectedLogin = process.env.MASTER_LOGIN || 'Yedi';
+  const expectedPassword = process.env.MASTER_PASSWORD || 'Yedi7777777';
+
+  const { login, password } = req.body;
+  if (login !== expectedLogin || password !== expectedPassword) {
+    return res.status(401).json({ error: 'Invalid master credentials' });
+  }
+  res.json({ ok: true });
+});
+
 // Verify token
 router.get('/verify', async (req, res) => {
   const authHeader = req.headers['authorization'];

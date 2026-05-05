@@ -48,6 +48,15 @@ function getLangKey(tableId: number | null): string {
   return tableId ? `qrmenu_lang_${tableId}` : "qrmenu_lang";
 }
 
+function getBillClosedKey(tableId: number | null): string {
+  return tableId ? `qrmenu_billclosed_${tableId}` : "qrmenu_billclosed";
+}
+
+// Auto-acknowledge a closed-bill notice if it's older than this (30 min).
+// Prevents a returning device from being stuck on a stale closed-bill screen
+// that belongs to a previous customer group.
+const BILL_CLOSED_TTL_MS = 30 * 60 * 1000;
+
 function saveCart(items: CartItem[], tableId: number | null) {
   try {
     localStorage.setItem(getCartKey(tableId), JSON.stringify(items));
@@ -70,6 +79,34 @@ function loadLanguage(tableId: number | null): string {
   }
 }
 
+function saveBillClosedAt(value: string | null, tableId: number | null) {
+  try {
+    if (value) {
+      localStorage.setItem(getBillClosedKey(tableId), value);
+    } else {
+      localStorage.removeItem(getBillClosedKey(tableId));
+    }
+  } catch {}
+}
+
+function loadBillClosedAt(tableId: number | null): string | null {
+  try {
+    const stored = localStorage.getItem(getBillClosedKey(tableId));
+    if (!stored) return null;
+    const ts = Date.parse(stored);
+    if (Number.isNaN(ts)) return null;
+    if (Date.now() - ts > BILL_CLOSED_TTL_MS) {
+      // stale — drop it and any leftover cart so a returning device starts clean
+      localStorage.removeItem(getBillClosedKey(tableId));
+      localStorage.removeItem(getCartKey(tableId));
+      return null;
+    }
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
 interface CartState {
   items: CartItem[];
   tableId: number | null;
@@ -77,6 +114,7 @@ interface CartState {
   tableCode: string | null;
   sessionId: string | null;
   language: string;
+  billClosedAt: string | null; // ISO timestamp set when admin closes bill; UI banner stays until acknowledged
   _hydrated: boolean;
   hydrate: () => void;
   addItem: (item: Omit<CartItem, "quantity" | "status">) => void;
@@ -86,6 +124,8 @@ interface CartState {
   clearCart: () => void;
   lockItemsAfterOrder: () => void; // Lock items as "ordered" after placing order
   clearLockedCart: () => void; // Clear cart with locked items (when admin closes bill)
+  markBillClosed: (timestamp?: string) => void; // Show closed-bill banner without dropping items
+  acknowledgeClosedBill: () => void; // User dismissed the banner — clear cart + flag
   setOrderedItemsFromBackend: (orderedItems: CartItem[]) => void; // Sync ordered items from backend
   setTableData: (id: number, number: number, code: string) => void;
   setTableId: (id: number) => void;
@@ -103,14 +143,17 @@ export const useCartStore = create<CartState>((set, get) => ({
   tableCode: null,
   sessionId: null,
   language: "en",
+  billClosedAt: null,
   _hydrated: false,
 
   hydrate: () => {
     if (get()._hydrated) return;
     const { tableId } = get();
+    const billClosedAt = loadBillClosedAt(tableId);
     set({
-      items: loadCart(tableId),
+      items: billClosedAt ? loadCart(tableId) : loadCart(tableId),
       language: loadLanguage(tableId),
+      billClosedAt,
       _hydrated: true,
     });
   },
@@ -206,7 +249,28 @@ export const useCartStore = create<CartState>((set, get) => ({
     // Called when admin closes bill - clears EVERYTHING (ordered and active items)
     const { tableId } = get();
     saveCart([], tableId);
-    set({ items: [] });
+    saveBillClosedAt(null, tableId);
+    set({ items: [], billClosedAt: null });
+  },
+
+  markBillClosed: (timestamp) => {
+    // Bill closed by admin — keep ordered items visible behind a "closed" banner
+    // until the customer acknowledges it. Active (un-submitted) items are dropped
+    // because there's no longer an open session to attach them to.
+    const ts = timestamp || new Date().toISOString();
+    set((state) => {
+      const lockedItems = state.items.filter((i) => i.status === "ordered");
+      saveCart(lockedItems, state.tableId);
+      saveBillClosedAt(ts, state.tableId);
+      return { items: lockedItems, billClosedAt: ts };
+    });
+  },
+
+  acknowledgeClosedBill: () => {
+    const { tableId } = get();
+    saveCart([], tableId);
+    saveBillClosedAt(null, tableId);
+    set({ items: [], billClosedAt: null });
   },
 
   setOrderedItemsFromBackend: (orderedItems) => {
@@ -231,7 +295,8 @@ export const useCartStore = create<CartState>((set, get) => ({
   setTableId: (id) => {
     const items = loadCart(id);
     const language = loadLanguage(id);
-    set({ tableId: id, items, language, _hydrated: true });
+    const billClosedAt = loadBillClosedAt(id);
+    set({ tableId: id, items, language, billClosedAt, _hydrated: true });
   },
 
   setTableSession: (tableNumber: string) => {
@@ -243,14 +308,16 @@ export const useCartStore = create<CartState>((set, get) => ({
     const items = loadCart(id);
     const language = loadLanguage(id);
     const sessionId = getOrCreateSessionId(number.toString());
-    set({ 
-      tableId: id, 
-      tableNumber: number.toString(), 
+    const billClosedAt = loadBillClosedAt(id);
+    set({
+      tableId: id,
+      tableNumber: number.toString(),
       tableCode: code,
       sessionId,
-      items, 
-      language, 
-      _hydrated: true 
+      items,
+      language,
+      billClosedAt,
+      _hydrated: true,
     });
   },
 

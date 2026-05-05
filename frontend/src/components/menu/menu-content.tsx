@@ -25,6 +25,7 @@ import {
 interface Category {
   id: number;
   name: Record<string, string>;
+  icon?: string | null;
   products: Product[];
 }
 

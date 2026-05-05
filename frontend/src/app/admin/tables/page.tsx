@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
   ShoppingCart,
-  Bell,
+  BellRing,
   QrCode,
   Download,
   ChevronDown,
@@ -13,10 +13,12 @@ import {
   Clock,
   CheckCircle,
   ChefHat,
-  X,
   History,
   CreditCard,
   Hash,
+  Check,
+  Receipt,
+  Lock,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,7 +45,9 @@ interface Order {
   status: string;
   total: string;
   sessionId?: string;
+  billClosedAt?: string | null;
   createdAt: string;
+  updatedAt?: string;
   items: OrderItem[];
 }
 
@@ -93,6 +97,35 @@ const LABELS = {
   noHistory: { en: 'No order history found for this table', tk: 'Bu stol üçin sargyt taryhy tapylmady', ru: 'История заказов для этого стола не найдена', tr: 'Bu masa icin siparis gecmisi bulunamadi' },
 };
 
+const WAITER_CALLS_KEY = 'waiter_calls_active';
+
+function playWaiterChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctx = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    [880, 1175, 1480].forEach((freq, i) => {
+      const start = now + i * 0.16;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.28, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.5);
+    });
+    setTimeout(() => { try { ctx.close(); } catch {} }, 1500);
+  } catch {
+    /* audio unavailable / blocked */
+  }
+}
+
 export default function TablesPage() {
   const [tables, setTables] = useState<Table[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,9 +139,25 @@ export default function TablesPage() {
   const [historyOrders, setHistoryOrders] = useState<Order[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
+  const chimeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { language } = useCartStore();
 
   const t = (key: keyof typeof LABELS) => LABELS[key][language as keyof (typeof LABELS)[typeof key]] || LABELS[key].en;
+
+  const persistWaiterCalls = (calls: Set<number>) => {
+    try {
+      localStorage.setItem(WAITER_CALLS_KEY, JSON.stringify(Array.from(calls)));
+    } catch {}
+  };
+
+  const acceptWaiterCall = (tableId: number) => {
+    setWaiterCalls((prev) => {
+      const next = new Set(prev);
+      next.delete(tableId);
+      persistWaiterCalls(next);
+      return next;
+    });
+  };
 
   const fetchTables = async () => {
     try {
@@ -122,21 +171,29 @@ export default function TablesPage() {
   };
 
   useEffect(() => {
+    // Restore active calls from previous session
+    try {
+      const raw = localStorage.getItem(WAITER_CALLS_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw) as number[];
+        if (Array.isArray(arr) && arr.length) setWaiterCalls(new Set(arr));
+      }
+    } catch {}
+
     fetchTables();
 
     const socket = getSocket();
     socket.emit('join-admin');
 
     socket.on('waiter-called', (data: any) => {
-      setWaiterCalls((prev) => new Set([...prev, data.tableId]));
+      setWaiterCalls((prev) => {
+        const next = new Set(prev);
+        next.add(data.tableId);
+        persistWaiterCalls(next);
+        return next;
+      });
       toast(`Table ${data.tableNumber} needs a waiter!`, { icon: '🔔' });
-      setTimeout(() => {
-        setWaiterCalls((prev) => {
-          const next = new Set(prev);
-          next.delete(data.tableId);
-          return next;
-        });
-      }, 30000);
+      playWaiterChime();
     });
 
     socket.on('order-received', () => fetchTables());
@@ -150,6 +207,23 @@ export default function TablesPage() {
       socket.off('table-updated');
     };
   }, []);
+
+  // Loop chime while there's at least one active waiter call
+  useEffect(() => {
+    if (waiterCalls.size > 0) {
+      if (chimeIntervalRef.current) return;
+      chimeIntervalRef.current = setInterval(() => playWaiterChime(), 3000);
+    } else if (chimeIntervalRef.current) {
+      clearInterval(chimeIntervalRef.current);
+      chimeIntervalRef.current = null;
+    }
+    return () => {
+      if (chimeIntervalRef.current && waiterCalls.size === 0) {
+        clearInterval(chimeIntervalRef.current);
+        chimeIntervalRef.current = null;
+      }
+    };
+  }, [waiterCalls]);
 
   const handleCreateTable = async () => {
     if (!newTableNumber) return;
@@ -169,13 +243,50 @@ export default function TablesPage() {
   };
 
   const handleCloseBill = async (table: Table) => {
+    const total = table.orders.reduce((s, o) => s + parseFloat(o.total), 0);
+    const undelivered = table.orders.filter((o) => o.status !== 'delivered').length;
+    const lines = [
+      `Close bill for Table ${table.number}?`,
+      `Total: ${formatCurrency(total)} (${table.orders.length} order${table.orders.length === 1 ? '' : 's'})`,
+    ];
+    if (undelivered > 0) {
+      lines.push(`Warning: ${undelivered} order${undelivered === 1 ? ' is' : 's are'} not yet marked delivered. They will be auto-marked delivered.`);
+    }
+    lines.push('This will free the table for new customers.');
+    if (!window.confirm(lines.join('\n\n'))) return;
+
     try {
-      await api.post(`/tables/${table.id}/close-bill`, {}, true);
-      toast.success(`Table ${table.number} bill closed`);
+      const res = await api.post<{ bill?: { total: number; ordersCount: number } }>(
+        `/tables/${table.id}/close-bill`,
+        {},
+        true,
+      );
+      const billTotal = res?.bill?.total ?? total;
+      toast.success(`Table ${table.number} closed · ${formatCurrency(billTotal)} settled`);
       setExpandedTable(null);
       fetchTables();
     } catch (error: any) {
       toast.error(error.message || 'Failed to close bill');
+    }
+  };
+
+  const markOrderDelivered = async (orderId: number, tableNumber: number) => {
+    // Optimistic UI: keep the order visible, just flip its status to delivered.
+    // It stays in the active list until "Close Bill" archives the session.
+    setTables((prev) =>
+      prev.map((tb) => ({
+        ...tb,
+        orders: tb.orders.map((o) =>
+          o.id === orderId ? { ...o, status: 'delivered' } : o,
+        ),
+      })),
+    );
+    try {
+      await api.put(`/orders/${orderId}/status`, { status: 'delivered' }, true);
+      toast.success(`Order #${orderId} delivered (Table ${tableNumber})`);
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to mark delivered');
+      fetchTables();
     }
   };
 
@@ -320,14 +431,19 @@ export default function TablesPage() {
               transition={{ delay: index * 0.05 }}
             >
               <Card className={`relative overflow-hidden transition-all ${
-                waiterCalls.has(table.id) ? 'border-yellow-500/50 animate-pulse' : ''
-              } ${isExpanded ? 'border-purple-500/40' : 'hover:border-purple-500/20'}`}>
+                waiterCalls.has(table.id)
+                  ? 'border-2 border-amber-400 shadow-[0_0_30px_rgba(251,191,36,0.45)] bg-amber-500/5 animate-pulse'
+                  : isExpanded ? 'border-purple-500/40' : 'hover:border-purple-500/20'
+              }`}>
                 {waiterCalls.has(table.id) && (
-                  <div className="absolute top-3 right-3 z-10">
-                    <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 1 }}>
-                      <Bell size={20} className="text-yellow-400" />
-                    </motion.div>
-                  </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); acceptWaiterCall(table.id); }}
+                    className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-lg shadow-amber-500/40 transition-colors"
+                    title="Mark as accepted"
+                  >
+                    <Check size={14} />
+                    {language === 'tr' ? 'Kabul Et' : language === 'tk' ? 'Kabul et' : language === 'ru' ? 'Принять' : 'Accept'}
+                  </button>
                 )}
 
                 <CardContent className="p-0">
@@ -337,8 +453,21 @@ export default function TablesPage() {
                     className="w-full p-4 text-left hover:bg-white/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${getStatusColor(table.status)} flex items-center justify-center shadow-lg flex-shrink-0`}>
+                      <div className={`relative w-14 h-14 rounded-2xl bg-gradient-to-br ${
+                        waiterCalls.has(table.id)
+                          ? 'from-amber-400 to-red-500'
+                          : getStatusColor(table.status)
+                      } flex items-center justify-center shadow-lg flex-shrink-0`}>
                         <span className="text-white text-xl font-bold">{table.number}</span>
+                        {waiterCalls.has(table.id) && (
+                          <motion.div
+                            className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-red-500 border-2 border-white dark:border-zinc-950 flex items-center justify-center shadow-lg"
+                            animate={{ rotate: [0, -18, 18, -18, 18, 0], scale: [1, 1.15, 1, 1.15, 1, 1] }}
+                            transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }}
+                          >
+                            <BellRing size={14} className="text-white" />
+                          </motion.div>
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-0.5">
@@ -384,23 +513,46 @@ export default function TablesPage() {
                         className="overflow-hidden border-t border-border"
                       >
                         <div className="p-4 space-y-3">
-                          {/* Active orders */}
+                          {/* Active orders — re-numbered per current open bill (#1, #2 …) */}
                           {activeOrders.length > 0 ? (
                             <div className="space-y-2">
                               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Active Orders</p>
-                              {activeOrders.map((order) => {
+                              {activeOrders.map((order, idxInBill) => {
                                 const StatusIcon = statusIcons[order.status] || Clock;
+                                const isDelivered = order.status === 'delivered';
                                 return (
-                                  <div key={order.id} className="glass rounded-xl p-3">
+                                  <div key={order.id} className={`glass rounded-xl p-3 transition-all ${isDelivered ? 'opacity-50' : ''}`}>
                                     <div className="flex items-center justify-between mb-2">
                                       <div className="flex items-center gap-2">
+                                        <label
+                                          className="relative flex items-center cursor-pointer group/cb"
+                                          title={isDelivered ? 'Already delivered' : 'Mark as delivered'}
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <input
+                                            type="checkbox"
+                                            checked={isDelivered}
+                                            disabled={isDelivered}
+                                            onChange={() => markOrderDelivered(order.id, table.number)}
+                                            className="peer sr-only"
+                                          />
+                                          <span className="w-5 h-5 rounded-md border-2 border-white/20 bg-white/5 flex items-center justify-center transition-all peer-checked:bg-emerald-500 peer-checked:border-emerald-500 group-hover/cb:border-emerald-400">
+                                            {isDelivered && <CheckCircle size={12} className="text-white" />}
+                                          </span>
+                                        </label>
                                         <StatusIcon size={14} className={statusColors[order.status] || 'text-muted-foreground'} />
-                                        <span className="text-sm font-medium">#{order.id}</span>
+                                        <span className={`text-sm font-medium ${isDelivered ? 'line-through' : ''}`}>
+                                          Order #{idxInBill + 1}
+                                        </span>
+                                        <span className="text-[10px] text-muted-foreground font-mono">
+                                          (id #{order.id})
+                                        </span>
                                         <Badge variant={
+                                          isDelivered ? 'success' :
                                           order.status === 'pending' ? 'warning' :
                                           order.status === 'ready' ? 'success' : 'default'
                                         }>
-                                          {order.status}
+                                          {isDelivered ? 'delivered' : order.status}
                                         </Badge>
                                       </div>
                                       <span className="text-sm font-semibold text-purple-400">
@@ -438,6 +590,29 @@ export default function TablesPage() {
                             <p className="text-sm text-muted-foreground text-center py-3">No active orders</p>
                           )}
 
+                          {/* Session progress */}
+                          {activeOrders.length > 0 && (() => {
+                            const delivered = activeOrders.filter((o) => o.status === 'delivered').length;
+                            const allDelivered = delivered === activeOrders.length;
+                            return (
+                              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium ${
+                                allDelivered
+                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                  : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                              }`}>
+                                <CheckCircle size={14} />
+                                <span>
+                                  {delivered} / {activeOrders.length} delivered
+                                </span>
+                                {allDelivered && (
+                                  <span className="ml-auto text-[10px] uppercase tracking-wider font-bold">
+                                    Ready to close
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                           {/* Action buttons */}
                           <div className="flex gap-2 pt-1">
                             <button
@@ -454,15 +629,22 @@ export default function TablesPage() {
                               <QrCode size={14} />
                               QR Code
                             </button>
-                            {activeOrders.length > 0 && (
-                              <button
-                                onClick={() => handleCloseBill(table)}
-                                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors"
-                              >
-                                <CreditCard size={14} />
-                                Close Bill
-                              </button>
-                            )}
+                            {activeOrders.length > 0 && (() => {
+                              const allDelivered = activeOrders.every((o) => o.status === 'delivered');
+                              return (
+                                <button
+                                  onClick={() => handleCloseBill(table)}
+                                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                                    allDelivered
+                                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/30'
+                                      : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+                                  }`}
+                                >
+                                  <CreditCard size={14} />
+                                  Close Bill
+                                </button>
+                              );
+                            })()}
                           </div>
                         </div>
                       </motion.div>
@@ -499,7 +681,7 @@ export default function TablesPage() {
         )}
       </Modal>
 
-      {/* Table History Modal */}
+      {/* Table History Modal — bills grouped, per-bill numbering */}
       <Modal isOpen={!!historyTable} onClose={() => setHistoryTable(null)} title={`History - ${historyTable?.name || `Table ${historyTable?.number}`}`}>
         {historyLoading ? (
           <div className="space-y-3">
@@ -510,46 +692,168 @@ export default function TablesPage() {
         ) : historyOrders.length === 0 ? (
           <p className="text-center text-muted-foreground py-8">No order history</p>
         ) : (
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            {historyOrders.map((order) => (
-              <div key={order.id} className="glass rounded-xl p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">Order #{order.id}</span>
-                    <Badge variant={
-                      order.status === 'delivered' ? 'success' :
-                      order.status === 'cancelled' ? 'error' :
-                      order.status === 'pending' ? 'warning' : 'default'
-                    }>
-                      {order.status}
-                    </Badge>
-                  </div>
-                  <span className="text-sm font-semibold text-purple-400">
-                    {formatCurrency(parseFloat(order.total))}
-                  </span>
-                </div>
-                <div className="space-y-0.5">
-                  {order.items.map((item) => (
-                    <div key={item.id} className="flex justify-between text-xs text-muted-foreground">
-                      <span>
-                        {item.quantity}x {
-                          item.combo?.name?.en || 
-                          (item.combo?.name ? Object.values(item.combo.name)[0] : 
-                           (item.product?.name?.en || (item.product?.name ? Object.values(item.product.name)[0] : "Unknown Item")))
-                        }
-                        {item.combo && <span className="ml-1 text-[8px] font-bold text-amber-500 uppercase tracking-tighter">(Combo)</span>}
-                        {item.isGift && ' (Gift)'}
-                      </span>
-                      <span>{formatCurrency(parseFloat(item.price) * item.quantity)}</span>
+          (() => {
+            // Group by billClosedAt. Orders inside one bill are sorted oldest→newest
+            // and re-numbered per-bill (1, 2, 3...) so each customer group's
+            // receipt reads naturally instead of using global DB ids.
+            type BillGroup = {
+              key: string;
+              billClosedAt: string | null;
+              orders: Order[];
+              total: number;
+            };
+            const map = new Map<string, BillGroup>();
+            for (const o of historyOrders) {
+              const key = o.billClosedAt ?? 'open';
+              let g = map.get(key);
+              if (!g) {
+                g = { key, billClosedAt: o.billClosedAt ?? null, orders: [], total: 0 };
+                map.set(key, g);
+              }
+              g.orders.push(o);
+              g.total += parseFloat(o.total);
+            }
+            for (const g of map.values()) {
+              g.orders.sort(
+                (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+              );
+            }
+            const bills = Array.from(map.values()).sort((a, b) => {
+              if (!a.billClosedAt && b.billClosedAt) return -1;
+              if (a.billClosedAt && !b.billClosedAt) return 1;
+              if (!a.billClosedAt && !b.billClosedAt) return 0;
+              return new Date(b.billClosedAt!).getTime() - new Date(a.billClosedAt!).getTime();
+            });
+
+            return (
+              <div className="space-y-5 max-h-[65vh] overflow-y-auto pr-1">
+                {bills.map((bill, billIdx) => {
+                  const isOpen = !bill.billClosedAt;
+                  const closedAt = bill.billClosedAt ? new Date(bill.billClosedAt) : null;
+                  return (
+                    <div
+                      key={bill.key}
+                      className={`rounded-2xl border-2 overflow-hidden ${
+                        isOpen
+                          ? 'border-amber-400/60 bg-amber-50/40 dark:bg-amber-500/5'
+                          : 'border-emerald-400/50 bg-emerald-50/40 dark:bg-emerald-500/5'
+                      }`}
+                    >
+                      {/* Bill header */}
+                      <div
+                        className={`px-4 py-3 flex items-center justify-between ${
+                          isOpen
+                            ? 'bg-gradient-to-r from-amber-500/15 to-orange-500/10'
+                            : 'bg-gradient-to-r from-emerald-500/15 to-teal-500/10'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-md ${
+                              isOpen
+                                ? 'bg-gradient-to-br from-amber-500 to-orange-500'
+                                : 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                            }`}
+                          >
+                            {isOpen ? (
+                              <Clock size={16} className="text-white" />
+                            ) : (
+                              <Receipt size={16} className="text-white" />
+                            )}
+                          </div>
+                          <div>
+                            <p
+                              className={`text-[10px] font-bold uppercase tracking-widest ${
+                                isOpen
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : 'text-emerald-700 dark:text-emerald-400'
+                              }`}
+                            >
+                              {isOpen
+                                ? 'Open Bill — In Progress'
+                                : `Bill #${bills.length - billIdx}`}
+                            </p>
+                            <p className="text-xs font-semibold flex items-center gap-1">
+                              {closedAt ? (
+                                <>
+                                  <Lock size={11} className="text-emerald-500" />
+                                  Closed at{' '}
+                                  {closedAt.toLocaleString(undefined, {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </>
+                              ) : (
+                                <span className="text-amber-600 dark:text-amber-400">
+                                  Active session
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Total</p>
+                          <p className="text-base font-black tabular-nums">
+                            {formatCurrency(bill.total)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Orders inside the bill — per-bill sequence numbers */}
+                      <div className="divide-y divide-black/5 dark:divide-white/5">
+                        {bill.orders.map((order, orderIdxInBill) => (
+                          <div key={order.id} className="p-3 bg-white dark:bg-zinc-900">
+                            <div className="flex items-center justify-between mb-1.5">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-bold">
+                                  Order #{orderIdxInBill + 1}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground font-mono">
+                                  (id #{order.id})
+                                </span>
+                                <Badge variant={
+                                  order.status === 'delivered' ? 'success' :
+                                  order.status === 'cancelled' ? 'error' :
+                                  order.status === 'pending' ? 'warning' : 'default'
+                                }>
+                                  {order.status}
+                                </Badge>
+                              </div>
+                              <span className="text-sm font-semibold text-purple-400 tabular-nums">
+                                {formatCurrency(parseFloat(order.total))}
+                              </span>
+                            </div>
+                            <div className="space-y-0.5">
+                              {order.items.map((item) => (
+                                <div key={item.id} className="flex justify-between text-xs text-muted-foreground">
+                                  <span>
+                                    {item.quantity}x {
+                                      item.combo?.name?.en ||
+                                      (item.combo?.name ? Object.values(item.combo.name)[0] :
+                                       (item.product?.name?.en || (item.product?.name ? Object.values(item.product.name)[0] : 'Unknown Item')))
+                                    }
+                                    {item.combo && <span className="ml-1 text-[8px] font-bold text-amber-500 uppercase tracking-tighter">(Combo)</span>}
+                                    {item.isGift && ' (Gift)'}
+                                  </span>
+                                  <span className="tabular-nums">{formatCurrency(parseFloat(item.price) * item.quantity)}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-muted-foreground mt-1.5">
+                              {new Date(order.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-                <p className="text-[10px] text-muted-foreground mt-1.5">
-                  {new Date(order.createdAt).toLocaleString()}
-                </p>
+                  );
+                })}
               </div>
-            ))}
-          </div>
+            );
+          })()
         )}
       </Modal>
 
